@@ -2423,7 +2423,7 @@ function lockNoteChanged() {
 
 // The game the take is about (the lock, or the solo week's game), and
 // whether it has kicked off so the take can't change.
-function takeKey() {
+function takeTarget() {
   if (isSoloTakeWeek(targetWeek)) {
     const game = takeGameOf({}, (typeof currentSchedule !== "undefined" && currentSchedule) || [], targetWeek);
     if (!game) return { key: null, frozen: null };
@@ -2437,7 +2437,7 @@ function takeKey() {
 function updateLockNoteFor() {
   const line = document.getElementById("lockNoteFor");
   if (!line) return;
-  const { key, frozen } = takeKey();
+  const { key, frozen } = takeTarget();
   const team = key && typeof userSelections !== "undefined" ? userSelections[key] : null;
   const lockGame = key && typeof currentSchedule !== "undefined" ? (currentSchedule || []).find(g => g.matchupKey === key) : null;
   const lockText = team ? lockMatchText(team, lockGame) : null;
@@ -2467,7 +2467,7 @@ async function saveLockNote(quiet) {
   if (note === myLockNote.saved && !(quiet && note)) { if (!quiet) lockNoteStatus("var(--text-muted)", note ? "Already saved." : "Nothing to save."); return true; }
   if (!note) return deleteLockNote(quiet);
   const solo = isSoloTakeWeek(targetWeek);
-  const key = solo ? takeKey().key : (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null);
+  const key = solo ? takeTarget().key : (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null);
   if (!key || (solo && !userSelections[key])) {
     lockNoteStatus("var(--danger)", solo ? "Pick a side first." : "Pick your Lock of the Week first.");
     return false;
