@@ -411,15 +411,22 @@ startLeaderboard(lastKickoff => nextDayStart(lastKickoff, 2));
 
 // ---- Playoff Picture ----
 // ESPN's standings, seeded with the NFL's tiebreakers: the 4 division leaders,
-// then the 3 wild cards, for each conference. Read fresh every time it opens.
+// then the 3 wild cards, both conferences side by side. Read fresh every time
+// it opens.
 const PLAYOFF_URLS = [
   `https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON.football}`,
   `https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON.football}`
 ];
-const PLAYOFF_TEAMS_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams";
 const PLAYOFF_CLINCH = { z: "Bye", y: "Division", x: "Clinched", "*": "Top seed" };
-let playoffColors = null;
-let playoffConf = "AFC";
+// Team colors for the bars, by ESPN's abbreviation.
+const NFL_COLORS = {
+  ARI: "97233f", ATL: "a71930", BAL: "241773", BUF: "00338d", CAR: "0085ca", CHI: "0b162a",
+  CIN: "fb4f14", CLE: "311d00", DAL: "003594", DEN: "fb4f14", DET: "0076b6", GB: "203731",
+  HOU: "03202f", IND: "002c5f", JAX: "006778", KC: "e31837", LV: "000000", LAC: "0080c6",
+  LAR: "003594", MIA: "008e97", MIN: "4f2683", NE: "002244", NO: "9f8958", NYG: "0b2265",
+  NYJ: "125740", PHI: "004c54", PIT: "000000", SF: "aa0000", SEA: "002244", TB: "d50a0a",
+  TEN: "0c2340", WSH: "5a1414"
+};
 
 async function playoffJson(urls) {
   for (const url of urls) {
@@ -431,16 +438,6 @@ async function playoffJson(urls) {
   return null;
 }
 
-// Team colors, for the bars (they don't change, so once per visit).
-async function loadPlayoffColors() {
-  if (playoffColors) return playoffColors;
-  const data = await playoffJson([PLAYOFF_TEAMS_URL]);
-  const teams = (data && data.sports && data.sports[0] && data.sports[0].leagues && data.sports[0].leagues[0] && data.sports[0].leagues[0].teams) || [];
-  playoffColors = {};
-  teams.forEach(({ team }) => { if (team) playoffColors[String(team.id)] = team.color || ""; });
-  return playoffColors;
-}
-
 function playoffSeeds(conf) {
   const stat = (e, name) => (e.stats || []).find(s => s.name === name || s.type === name) || {};
   const rows = ((conf.standings && conf.standings.entries) || []).map(e => {
@@ -450,7 +447,6 @@ function playoffSeeds(conf) {
       team: e.team || {},
       seed: Number(stat(e, "playoffSeed").value) || 0,
       record: total || `${w}-${l}${t ? `-${t}` : ""}`,
-      pct: Number(stat(e, "winPercent").value) || 0,
       clinch: (stat(e, "clincher").displayValue || "").toLowerCase()
     };
   });
@@ -458,16 +454,17 @@ function playoffSeeds(conf) {
   return seeded.length === 7 ? seeded : null;
 }
 
-function playoffRow(r, colors) {
+function playoffRow(r) {
   const t = r.team;
-  const logo = (t.logos && t.logos[0] && t.logos[0].href) || `https://a.espncdn.com/i/teamlogos/nfl/500/${encodeURIComponent((t.abbreviation || "").toLowerCase())}.png`;
-  const color = /^[0-9a-f]{6}$/i.test(colors[String(t.id)] || "") ? `#${colors[String(t.id)]}` : "#334155";
+  const abbr = (t.abbreviation || "").toUpperCase();
+  const logo = (t.logos && t.logos[0] && t.logos[0].href) || `https://a.espncdn.com/i/teamlogos/nfl/500/${encodeURIComponent(abbr.toLowerCase())}.png`;
+  const color = NFL_COLORS[abbr] ? `#${NFL_COLORS[abbr]}` : "#334155";
   const tag = PLAYOFF_CLINCH[r.clinch] ? `<span class="pp-clinch">${PLAYOFF_CLINCH[r.clinch]}</span>` : "";
   return `
     <div class="pp-row" style="--pp-color:${color}">
       <span class="pp-seed">${r.seed}</span>
       <img class="pp-logo" src="${escapeHtml(logo)}" alt="">
-      <span class="pp-name">${escapeHtml(t.shortDisplayName || t.name || t.displayName || "")}${tag}</span>
+      <span class="pp-name">${escapeHtml(t.shortDisplayName || t.name || t.displayName || abbr)}${tag}</span>
       <span class="pp-record">${escapeHtml(r.record)}</span>
     </div>`;
 }
@@ -487,15 +484,11 @@ async function openPlayoffPicture() {
         <div class="team-sched-title" id="ppTitle">Playoff Picture</div>
         <button type="button" class="team-sched-close" onclick="closePlayoffPicture()" aria-label="Close">&times;</button>
       </div>
-      <div class="pp-tabs">
-        <button type="button" class="pp-tab" data-conf="AFC" onclick="showPlayoffConf('AFC')">AFC</button>
-        <button type="button" class="pp-tab" data-conf="NFC" onclick="showPlayoffConf('NFC')">NFC</button>
-      </div>
       <div class="pp-body" id="ppBody"><div class="signin-note">Loading standings...</div></div>
     </div>`;
   overlay.style.display = "flex";
 
-  const [data, colors] = await Promise.all([playoffJson(PLAYOFF_URLS), loadPlayoffColors()]);
+  const data = await playoffJson(PLAYOFF_URLS);
   const body = document.getElementById("ppBody");
   if (!body) return;
   const confs = {};
@@ -508,22 +501,16 @@ async function openPlayoffPicture() {
     body.innerHTML = `<div class="signin-note">Couldn't load the playoff picture right now. Try again in a minute.</div>`;
     return;
   }
-  body.dataset.ready = "1";
-  body.innerHTML = ["AFC", "NFC"].map(key => `
-    <div class="pp-conf" data-conf="${key}">
+  body.innerHTML = `<div class="pp-grid">${["AFC", "NFC"].map(key => `
+    <div class="pp-conf">
+      <div class="pp-conf-name">${key}</div>
       ${confs[key] ? `
-        ${confs[key].slice(0, 4).map(r => playoffRow(r, colors)).join("")}
+        ${confs[key].slice(0, 4).map(playoffRow).join("")}
         <div class="pp-divider"><span>Wild Card</span></div>
-        ${confs[key].slice(4).map(r => playoffRow(r, colors)).join("")}`
+        ${confs[key].slice(4).map(playoffRow).join("")}`
       : `<div class="signin-note">Couldn't load the ${key} right now.</div>`}
-    </div>`).join("") + `<div class="pp-note">Seeds from ESPN, with the NFL's tiebreakers. Updates as games finish.</div>`;
-  showPlayoffConf(playoffConf);
-}
-
-function showPlayoffConf(key) {
-  playoffConf = key;
-  document.querySelectorAll("#playoffOverlay .pp-tab").forEach(b => b.classList.toggle("active", b.dataset.conf === key));
-  document.querySelectorAll("#playoffOverlay .pp-conf").forEach(c => { c.style.display = c.dataset.conf === key ? "" : "none"; });
+    </div>`).join("")}</div>
+    <div class="pp-note">Seeds from ESPN, with the NFL's tiebreakers. Updates as games finish.</div>`;
 }
 
 function closePlayoffPicture() {
