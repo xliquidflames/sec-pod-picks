@@ -526,6 +526,8 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   }
 
   preloadDetails(games.map(g => g.eventId));
+  // The SEC Championship is one game, so its details start open.
+  if (isTakeWeek(activeWeek)) toggleAllInlineDetails(true);
 }
 
 // Each cousin's season so far: record by week, Lock of the Week record,
