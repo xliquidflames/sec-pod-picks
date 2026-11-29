@@ -5819,3 +5819,110 @@ button.tourney-banner {
   border-top: 1px solid var(--border-color);
   text-align: left;
 }
+
+/* ---- NFL Playoff Picture (nflindex.js) ---- */
+.pp-open-row { display: flex; justify-content: center; margin: 0.25rem 0 1.25rem; }
+.pp-open {
+  background: var(--bg-card-alt);
+  color: var(--text-main);
+  border: 2px solid var(--accent-gold);
+  border-radius: 999px;
+  padding: 0.55rem 1.3rem;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.pp-open:hover { background: var(--accent-gold); color: #111; }
+.pp-modal { max-width: 460px; }
+.pp-tabs { display: flex; gap: 0.5rem; padding: 0.75rem 1rem 0; }
+.pp-tab {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card-alt);
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+.pp-tab.active { background: var(--accent-gold); border-color: var(--accent-gold); color: #111; }
+.pp-body { padding: 0.75rem 1rem 1rem; overflow-y: auto; }
+.pp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 58px;
+  margin-bottom: 0.45rem;
+  padding-right: 0.9rem;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.92) 92px, var(--pp-color) 92px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.pp-row::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 92px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+}
+.pp-seed {
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  z-index: 1;
+  color: #111;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+.pp-logo { width: 64px; height: 64px; margin-left: 18px; object-fit: contain; flex: none; }
+.pp-name {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.6rem;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-clinch {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.pp-record {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: 1.9rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+.pp-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0.7rem;
+  color: var(--text-main);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.pp-divider::before, .pp-divider::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: var(--text-muted); opacity: 0.6; }
+.pp-note { margin-top: 0.6rem; color: var(--text-muted); font-size: 0.75rem; text-align: center; }

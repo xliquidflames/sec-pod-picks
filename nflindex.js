@@ -408,3 +408,127 @@ function toggleTierExpand(gridId) {
 
 // The current week runs until the Tuesday after its last game.
 startLeaderboard(lastKickoff => nextDayStart(lastKickoff, 2));
+
+// ---- Playoff Picture ----
+// ESPN's standings, seeded with the NFL's tiebreakers: the 4 division leaders,
+// then the 3 wild cards, for each conference. Read fresh every time it opens.
+const PLAYOFF_URLS = [
+  `https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON.football}`,
+  `https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings?season=${SEASON.football}`
+];
+const PLAYOFF_TEAMS_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams";
+const PLAYOFF_CLINCH = { z: "Bye", y: "Division", x: "Clinched", "*": "Top seed" };
+let playoffColors = null;
+let playoffConf = "AFC";
+
+async function playoffJson(urls) {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) return await res.json();
+    } catch (e) {}
+  }
+  return null;
+}
+
+// Team colors, for the bars (they don't change, so once per visit).
+async function loadPlayoffColors() {
+  if (playoffColors) return playoffColors;
+  const data = await playoffJson([PLAYOFF_TEAMS_URL]);
+  const teams = (data && data.sports && data.sports[0] && data.sports[0].leagues && data.sports[0].leagues[0] && data.sports[0].leagues[0].teams) || [];
+  playoffColors = {};
+  teams.forEach(({ team }) => { if (team) playoffColors[String(team.id)] = team.color || ""; });
+  return playoffColors;
+}
+
+function playoffSeeds(conf) {
+  const stat = (e, name) => (e.stats || []).find(s => s.name === name || s.type === name) || {};
+  const rows = ((conf.standings && conf.standings.entries) || []).map(e => {
+    const w = Number(stat(e, "wins").value) || 0, l = Number(stat(e, "losses").value) || 0, t = Number(stat(e, "ties").value) || 0;
+    const total = stat(e, "total").summary || stat(e, "overall").summary || stat(e, "overall").displayValue;
+    return {
+      team: e.team || {},
+      seed: Number(stat(e, "playoffSeed").value) || 0,
+      record: total || `${w}-${l}${t ? `-${t}` : ""}`,
+      pct: Number(stat(e, "winPercent").value) || 0,
+      clinch: (stat(e, "clincher").displayValue || "").toLowerCase()
+    };
+  });
+  const seeded = rows.filter(r => r.seed >= 1 && r.seed <= 7).sort((a, b) => a.seed - b.seed);
+  return seeded.length === 7 ? seeded : null;
+}
+
+function playoffRow(r, colors) {
+  const t = r.team;
+  const logo = (t.logos && t.logos[0] && t.logos[0].href) || `https://a.espncdn.com/i/teamlogos/nfl/500/${encodeURIComponent((t.abbreviation || "").toLowerCase())}.png`;
+  const color = /^[0-9a-f]{6}$/i.test(colors[String(t.id)] || "") ? `#${colors[String(t.id)]}` : "#334155";
+  const tag = PLAYOFF_CLINCH[r.clinch] ? `<span class="pp-clinch">${PLAYOFF_CLINCH[r.clinch]}</span>` : "";
+  return `
+    <div class="pp-row" style="--pp-color:${color}">
+      <span class="pp-seed">${r.seed}</span>
+      <img class="pp-logo" src="${escapeHtml(logo)}" alt="">
+      <span class="pp-name">${escapeHtml(t.shortDisplayName || t.name || t.displayName || "")}${tag}</span>
+      <span class="pp-record">${escapeHtml(r.record)}</span>
+    </div>`;
+}
+
+async function openPlayoffPicture() {
+  let overlay = document.getElementById("playoffOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "playoffOverlay";
+    overlay.className = "team-sched-overlay";
+    overlay.addEventListener("click", e => { if (e.target === overlay) closePlayoffPicture(); });
+    document.body.appendChild(overlay);
+  }
+  overlay.innerHTML = `
+    <div class="team-sched-modal pp-modal" role="dialog" aria-modal="true" aria-labelledby="ppTitle">
+      <div class="team-sched-header">
+        <div class="team-sched-title" id="ppTitle">Playoff Picture</div>
+        <button type="button" class="team-sched-close" onclick="closePlayoffPicture()" aria-label="Close">&times;</button>
+      </div>
+      <div class="pp-tabs">
+        <button type="button" class="pp-tab" data-conf="AFC" onclick="showPlayoffConf('AFC')">AFC</button>
+        <button type="button" class="pp-tab" data-conf="NFC" onclick="showPlayoffConf('NFC')">NFC</button>
+      </div>
+      <div class="pp-body" id="ppBody"><div class="signin-note">Loading standings...</div></div>
+    </div>`;
+  overlay.style.display = "flex";
+
+  const [data, colors] = await Promise.all([playoffJson(PLAYOFF_URLS), loadPlayoffColors()]);
+  const body = document.getElementById("ppBody");
+  if (!body) return;
+  const confs = {};
+  ((data && data.children) || []).forEach(c => {
+    const key = c.abbreviation || (/american/i.test(c.name || "") ? "AFC" : /national/i.test(c.name || "") ? "NFC" : "");
+    const seeds = playoffSeeds(c);
+    if (key && seeds) confs[key] = seeds;
+  });
+  if (!confs.AFC && !confs.NFC) {
+    body.innerHTML = `<div class="signin-note">Couldn't load the playoff picture right now. Try again in a minute.</div>`;
+    return;
+  }
+  body.dataset.ready = "1";
+  body.innerHTML = ["AFC", "NFC"].map(key => `
+    <div class="pp-conf" data-conf="${key}">
+      ${confs[key] ? `
+        ${confs[key].slice(0, 4).map(r => playoffRow(r, colors)).join("")}
+        <div class="pp-divider"><span>Wild Card</span></div>
+        ${confs[key].slice(4).map(r => playoffRow(r, colors)).join("")}`
+      : `<div class="signin-note">Couldn't load the ${key} right now.</div>`}
+    </div>`).join("") + `<div class="pp-note">Seeds from ESPN, with the NFL's tiebreakers. Updates as games finish.</div>`;
+  showPlayoffConf(playoffConf);
+}
+
+function showPlayoffConf(key) {
+  playoffConf = key;
+  document.querySelectorAll("#playoffOverlay .pp-tab").forEach(b => b.classList.toggle("active", b.dataset.conf === key));
+  document.querySelectorAll("#playoffOverlay .pp-conf").forEach(c => { c.style.display = c.dataset.conf === key ? "" : "none"; });
+}
+
+function closePlayoffPicture() {
+  const overlay = document.getElementById("playoffOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePlayoffPicture(); });
