@@ -2513,7 +2513,7 @@ function deleteLockNoteHere(btn) {
 // tapping yours again removes it. The same row shows under the take on the
 // player's card and in the Lock Takes card, and both redraw together.
 const TAKE_REACTIONS = [["fire", "&#128293;", "Fire take"], ["ice", "&#129482;", "Ice cold"], ["eyes", "&#128064;", "Can't believe you said that"],
-  ["up", "&#128077;", "Agree"], ["down", "&#128078;", "Disagree"]];
+  ["laugh", "&#129315;", "Funny"], ["up", "&#128077;", "Agree"], ["down", "&#128078;", "Disagree"]];
 
 function reactionsFor(week, authorId) {
   const w = takeReactions[week] = takeReactions[week] || {};
