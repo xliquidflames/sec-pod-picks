@@ -189,7 +189,7 @@ const TAKE_WEEK_NAMES = {
 };
 let myTakes = [];
 let takeReacts = {};   // "sport:season:week" -> { emoji key: count }
-const TAKE_EMOJI = [["fire", "&#128293;"], ["ice", "&#129482;"], ["eyes", "&#128064;"], ["laugh", "&#129315;"], ["up", "&#128077;"], ["down", "&#128078;"]];
+const TAKE_EMOJI = [["fire", "&#128293;"], ["ice", "&#10052;&#65039;"], ["eyes", "&#128064;"], ["laugh", "&#129315;"], ["up", "&#128077;"], ["down", "&#128078;"]];
 // A past season's year, after its sport's name ("SEC Hoops 2026-27"); the
 // current season gets none.
 const pastSeason = (sport, season) => !season || season === currentSeasonFor(sport) ? ""
