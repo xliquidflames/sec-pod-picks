@@ -22,6 +22,10 @@ const scoreboardUrl = week => `https://site.api.espn.com/apis/site/v2/sports/foo
 // SEC Championship or the postseason.
 const isLockWeek = week => week >= 2 && week < RW;
 
+// The SEC Championship is one game and no lock, so every player can add a
+// take on their pick instead (common.js, isSoloTakeWeek).
+const isTakeWeek = week => week === RW;
+
 // ---- Postseason: bowls with an SEC team, and every Playoff game ----
 const SEC_ESPN_IDS = new Set(["333", "8", "2", "57", "61", "96", "99", "145", "344", "142", "201", "2579", "2633", "251", "245", "238"]);
 // Playoff rounds, read from ESPN's note on each game, and their week.

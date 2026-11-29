@@ -364,7 +364,10 @@ async function switchWeek(weekNum) {
   if (dropdown) dropdown.value = weekNum;
 
   document.getElementById("weekHostTitle").textContent = `${weekName(weekNum)} Info Hub`;
-  document.getElementById("weekGamesTitle").textContent = `${weekName(weekNum)} Games`;
+  // The SEC Championship: one game, so no rankings or byes, just the game.
+  const solo = isTakeWeek(weekNum);
+  document.getElementById("weekHostTitle").closest(".card").classList.toggle("solo-week", solo);
+  document.getElementById("weekGamesTitle").textContent = solo ? "SEC Championship Game" : `${weekName(weekNum)} Games`;
   document.getElementById("weekCousinsTitle").textContent = `The ${possessive(SITE.players.many)} ${weekName(weekNum)} Picks`;
 
   updateSubmitButton(weekNum, "makepicks.html");
@@ -510,7 +513,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   const byeTeams = getSecByeTeams(games);
   const byeBox = document.getElementById("byeBox");
   if (byeBox) {
-    if (games.length > 0 && byeTeams.length > 0) {
+    if (games.length > 0 && byeTeams.length > 0 && !isTakeWeek(activeWeek)) {
       byeBox.innerHTML = `
         <span class="bye-label">On A Bye:<small>Tap for schedule</small></span>
         <span class="bye-logos">${byeTeams.map(t => teamLogoHtml(t.name, t.logo, true, scheduleAttrs(t.id, t.name, t.logo))).join("")}</span>
@@ -874,9 +877,9 @@ function getWeekWindows() {
   return out;
 }
 
-// The current week runs until midnight after its last kickoff (no
-// game-length buffer, which could push a late Saturday kickoff past midnight).
-startLeaderboard(lastKickoff => nextDayStart(lastKickoff));
+// The current week runs until its last game is final, or midnight after its
+// last kickoff if ESPN hasn't marked them all final by then.
+startLeaderboard(lastKickoff => nextDayStart(lastKickoff), true);
 
 // The playoff bracket starts open in the Info Hub.
 showRankTab("cfp");

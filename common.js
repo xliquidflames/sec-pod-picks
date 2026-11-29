@@ -916,7 +916,8 @@ function nextDayStart(date, weekday) {
 
 // The week in progress: from its first kickoff until transitionFor(last
 // kickoff), after which the next week takes over.
-async function determineActiveWeek(transitionFor) {
+// advanceWhenFinal: also move on as soon as every game of the week is final.
+async function determineActiveWeek(transitionFor, advanceWhenFinal) {
   let activeW = 1;
   await Promise.all(WEEK_NUMS.map(fetchEspnRaw));
 
@@ -931,8 +932,13 @@ async function determineActiveWeek(transitionFor) {
         .sort((a, b) => a - b);
       if (gameDates.length === 0) continue;
 
+      const allFinal = advanceWhenFinal && data.events.every(ev => {
+        const status = (ev.competitions && ev.competitions[0] && ev.competitions[0].status) || ev.status || {};
+        return !!(status.type && status.type.completed === true);
+      });
       if (currentTime >= gameDates[0]) {
-        activeW = currentTime >= transitionFor(gameDates[gameDates.length - 1]) ? Math.min(w + 1, TOTAL_WEEKS) : w;
+        const done = allFinal || currentTime >= transitionFor(gameDates[gameDates.length - 1]);
+        activeW = done ? Math.min(w + 1, TOTAL_WEEKS) : w;
       }
     } catch (e) {
       console.error(`Error calculating active week for week ${w}:`, e);
@@ -1214,8 +1220,8 @@ async function loadAllSeasonData() {
 }
 
 // Scores load once per visit; refresh the page for new ones.
-async function startLeaderboard(transitionFor) {
-  activeWeek = await determineActiveWeek(transitionFor);
+async function startLeaderboard(transitionFor, advanceWhenFinal) {
+  activeWeek = await determineActiveWeek(transitionFor, advanceWhenFinal);
   CURRENT_OPEN_WEEK = activeWeek;
   await Promise.all(WEEK_NUMS.map(fetchEspnSchedule));
   await loadAllSeasonData();
@@ -1849,6 +1855,7 @@ function toggleHostGrid() {
 let lastCousinList = null;
 function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
   lastCousinList = [games, cousinRows, isLockActiveThisWeek];
+  const takesOn = isLockActiveThisWeek || isSoloTakeWeek(activeWeek);
   // Correct picks, then Lock of the Week hits, then name.
   // Everyone on the same number of wins shares a rank, with no gaps.
   cousinRows.forEach(c => c.score = gradePicks(c.picks, activeWeek));
@@ -1874,6 +1881,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
     item.dataset.name = c.user_name;
     const picks = parseUserPicks(c.picks);
     const hitLotw = isLockActiveThisWeek && (c.score.lockCorrect > 0);
+    const takeGame = takesOn ? takeGameOf(picks, games, activeWeek) : null;
     const path = paths[c.user_name];
     const swingKeys = (path && path.swingKeys) || new Set();
 
@@ -1883,7 +1891,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
           ${c.rank === "-" ? "" : `<span class="rank-badge ${c.rankClass}">#${c.rank}</span>`}${podiumLogoHtml(c.user_name)}
           <span style="font-weight: 700; color: var(--text-main); font-size: 0.95rem;">${c.user_name}</span>
           ${hitLotw ? `<span class="lotw-hit-badge" style="font-size: 0.58rem; padding: 0.05rem 0.25rem;">LOTW <span class="lotw-check">✓</span></span>` : ''}
-          ${isLockActiveThisWeek ? lockTakeFlag(c.user_name) : ''}
+          ${takesOn ? lockTakeFlag(c.user_name) : ''}
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-gold); margin-left: 0.4rem;">${c.score.correct}-${c.score.incorrect}</span>
         </div>
         <span style="color: var(--accent-gold); font-weight: bold;">+</span>
@@ -1903,14 +1911,14 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
                 ${shortenPickDisplay(uPick)}
               </span>
             </div>
-            ${isCousinLock ? lockTakeHtml(c.user_name, g, uPick) : ''}
+            ${g === takeGame ? lockTakeHtml(c.user_name, g, uPick) : ''}
           `;
         }).join("")}
       </div>
     `;
     listContainer.appendChild(item);
   });
-  renderLockTakes(games, isLockActiveThisWeek ? cousinRows : []);
+  renderLockTakes(games, takesOn ? cousinRows : []);
   renderYourSeason(paths, seasons);
   pinMyCard();
 }
@@ -2181,6 +2189,18 @@ function startLockCountdown() {
 // all together in the collapsed Lock Takes card. The writer can change it
 // until their lock kicks off and delete it anytime.
 const LOCK_NOTE_MAX = 140;
+// A week with one game and no lock (the SEC Championship, sec.js): every
+// player can write a take on their pick.
+const isSoloTakeWeek = week => typeof isTakeWeek === "function" && isTakeWeek(week);
+const hasTakes = week => typeof isLockWeek !== "function" || isLockWeek(week) || isSoloTakeWeek(week);
+// The game a take is about: the player's lock, or the solo week's game.
+function takeGameOf(picks, games, week) {
+  if (isSoloTakeWeek(week)) {
+    const both = g => typeof isSecTeam === "function" && isSecTeam(g.teamA) && isSecTeam(g.teamB);
+    return games.find(both) || games[0] || null;
+  }
+  return games.find(g => isLockMatch(picks, g)) || null;
+}
 const noteSport = () => ({ picks: "cfb", nfl_picks: "nfl", hoops_picks: "hoops" })[PICKS_TABLE];
 const noteSeason = () => seasonFor(noteSport());
 let lockNotes = {};        // week -> lowercased name -> { note, user_id }
@@ -2237,7 +2257,7 @@ function lockTakeHtml(name, game, pick) {
   const mine = myNoteUserId && n.user_id === myNoteUserId && !SEASON.past;
   const started = !game || game.isFinal || pastPickCutoff(game.kickoff);
   return `<div class="lock-take" data-name="${escapeHtml(name)}" data-key="${game ? game.matchupKey : ""}" data-pick="${escapeHtml(pick || "")}">
-    <div class="lock-takes-who"><strong>${escapeHtml(name)}</strong> <span class="lock-badge">LOCKED</span> ${escapeHtml(lockMatchText(pick, game))}</div>
+    <div class="lock-takes-who"><strong>${escapeHtml(name)}</strong> ${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}${escapeHtml(lockMatchText(pick, game))}</div>
     &#128172; ${escapeHtml(n.note)}${mine ? `
     <span class="lock-take-own">${started ? "" : `<button type="button" onclick="event.stopPropagation(); editMyLockNote(this)">Edit</button>`}
     <button type="button" onclick="event.stopPropagation(); deleteMyLockNote(this)">Delete</button></span>` : ""}
@@ -2332,7 +2352,7 @@ function renderLockTakes(games, rows) {
     const n = lockNoteOf(c.user_name);
     if (!n) return null;
     const picks = parseUserPicks(c.picks);
-    const game = games.find(g => isLockMatch(picks, g));
+    const game = takeGameOf(picks, games, activeWeek);
     if (!game) return null;
     const pick = getMatchedUserPick(picks, game) || "No Pick";
     return { name: c.user_name, pick, game, cls: getPickClass(pick, game, activeWeek), note: n.note, authorId: n.user_id };
@@ -2347,13 +2367,13 @@ function renderLockTakes(games, rows) {
   const open = card.querySelector(".lock-takes-body.open") ? " open" : "";
   card.innerHTML = `
     <div class="lock-takes-head" onclick="this.nextElementSibling.classList.toggle('open')">
-      <h2 class="section-title">&#128172; Lock Takes <span class="lock-takes-count">${takes.length}</span></h2>
+      <h2 class="section-title">&#128172; ${isSoloTakeWeek(activeWeek) ? "Takes" : "Lock Takes"} <span class="lock-takes-count">${takes.length}</span></h2>
       <span style="color: var(--accent-gold); font-weight: bold;">+</span>
     </div>
     <div class="lock-takes-body${open}">
       ${takes.map(t => `
         <div class="lock-takes-item">
-          <div class="lock-takes-who"><strong>${escapeHtml(t.name)}</strong> <span class="lock-badge">LOCKED</span> <span class="${t.cls}">${escapeHtml(lockMatchText(t.pick, t.game))}</span></div>
+          <div class="lock-takes-who"><strong>${escapeHtml(t.name)}</strong> ${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}<span class="${t.cls}">${escapeHtml(lockMatchText(t.pick, t.game))}</span></div>
           <div class="lock-takes-note">${escapeHtml(t.note)}</div>
           ${reactionsHtml(t.authorId)}
         </div>`).join("")}
@@ -2367,7 +2387,8 @@ let myLockNote = { userId: null, saved: "" };
 
 async function setupLockNote(account) {
   if (SEASON.past) return;
-  if (typeof isLockWeek === "function" && !isLockWeek(targetWeek)) return;
+  if (!hasTakes(targetWeek)) return;
+  const solo = isSoloTakeWeek(targetWeek);
   const submit = document.getElementById("submitBtn");
   if (!submit || !account || !account.user) return;
   myLockNote.userId = account.user.id;
@@ -2376,9 +2397,9 @@ async function setupLockNote(account) {
   myLockNote.saved = (data && data.note) || "";
   submit.insertAdjacentHTML("beforebegin", `
     <div class="lock-note" id="lockNoteBox">
-      <label class="lock-note-label" for="lockNoteInput">&#128172; Lock Take <span>(optional)</span></label>
+      <label class="lock-note-label" for="lockNoteInput">&#128172; ${solo ? "Your Take" : "Lock Take"} <span>(optional)</span></label>
       <div class="lock-note-for" id="lockNoteFor"></div>
-      <textarea id="lockNoteInput" maxlength="${LOCK_NOTE_MAX}" rows="2" placeholder="Why this lock? A sentence or two."></textarea>
+      <textarea id="lockNoteInput" maxlength="${LOCK_NOTE_MAX}" rows="2" placeholder="${solo ? "Why this pick?" : "Why this lock?"} A sentence or two."></textarea>
       <div class="lock-note-row">
         <span class="lock-note-count" id="lockNoteCount"></span>
         <button type="button" class="lock-note-btn" id="lockNoteDelete" onclick="deleteLockNoteHere(this)">Delete</button>
@@ -2400,18 +2421,31 @@ function lockNoteChanged() {
   document.getElementById("lockNoteDelete").style.display = myLockNote.saved ? "" : "none";
 }
 
+// The game the take is about (the lock, or the solo week's game), and
+// whether it has kicked off so the take can't change.
+function takeKey() {
+  if (isSoloTakeWeek(targetWeek)) {
+    const game = takeGameOf({}, (typeof currentSchedule !== "undefined" && currentSchedule) || [], targetWeek);
+    if (!game) return { key: null, frozen: null };
+    return { key: game.matchupKey, frozen: game.isFinal || pastPickCutoff(game.kickoff) ? game.matchupKey : null };
+  }
+  const frozen = typeof lockFrozenKey !== "undefined" && lockFrozenKey;
+  return { key: frozen || (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null), frozen };
+}
+
 // The current lock pick, and whether the note can still change.
 function updateLockNoteFor() {
   const line = document.getElementById("lockNoteFor");
   if (!line) return;
-  const frozen = typeof lockFrozenKey !== "undefined" && lockFrozenKey;
-  const key = frozen || (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null);
+  const { key, frozen } = takeKey();
   const team = key && typeof userSelections !== "undefined" ? userSelections[key] : null;
   const lockGame = key && typeof currentSchedule !== "undefined" ? (currentSchedule || []).find(g => g.matchupKey === key) : null;
   const lockText = team ? lockMatchText(team, lockGame) : null;
-  line.textContent = !key ? "Pick your Lock of the Week, then say why."
-    : frozen ? `Your lock: ${lockText || "picked"}. It has kicked off, so the take can't change now. You can still delete it.`
-    : `Your lock: ${lockText || "pick a side for it"}`;
+  const what = isSoloTakeWeek(targetWeek) ? "pick" : "lock";
+  line.textContent = what === "pick" && !team ? (frozen ? "The game has kicked off, so takes are closed." : "Pick a side, then say why.")
+    : !key ? "Pick your Lock of the Week, then say why."
+    : frozen ? `Your ${what}: ${lockText || "picked"}. It has kicked off, so the take can't change now. You can still delete it.`
+    : `Your ${what}: ${lockText || "pick a side for it"}`;
   const input = document.getElementById("lockNoteInput");
   input.readOnly = !!frozen;
   document.getElementById("lockNoteSave").style.display = frozen ? "none" : "";
@@ -2432,12 +2466,13 @@ async function saveLockNote(quiet) {
   // follows a lock that moved to another game.
   if (note === myLockNote.saved && !(quiet && note)) { if (!quiet) lockNoteStatus("var(--text-muted)", note ? "Already saved." : "Nothing to save."); return true; }
   if (!note) return deleteLockNote(quiet);
-  if (!(typeof currentLockMatchupKey !== "undefined" && currentLockMatchupKey)) {
-    lockNoteStatus("var(--danger)", "Pick your Lock of the Week first.");
+  const solo = isSoloTakeWeek(targetWeek);
+  const key = solo ? takeKey().key : (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null);
+  if (!key || (solo && !userSelections[key])) {
+    lockNoteStatus("var(--danger)", solo ? "Pick a side first." : "Pick your Lock of the Week first.");
     return false;
   }
   if (!quiet) lockNoteStatus("var(--text-muted)", "Saving...");
-  const key = currentLockMatchupKey;
   const lockGame = (typeof currentSchedule !== "undefined" ? currentSchedule || [] : []).find(g => g.matchupKey === key);
   const { error } = await supabaseClient.from("lock_notes").upsert(
     { sport: noteSport(), season: noteSeason(), week_number: targetWeek, user_id: myLockNote.userId, note, ...lockFields(userSelections[key], lockGame) },
