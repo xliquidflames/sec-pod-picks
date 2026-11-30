@@ -231,6 +231,43 @@
     }
 
     /* --- Read-only SQL query box --- */
+    /* --- Break news --- */
+    .news-label { display: block; margin: 0.7rem 0 0.3rem; font-size: 0.8rem; font-weight: 800; }
+    .news-label span { color: var(--text-muted); font-weight: 600; }
+    .news-input {
+      width: 100%;
+      background: #0d1527;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0.6rem 0.7rem;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+    .news-input:focus { outline: none; border-color: var(--accent-gold); }
+    .news-row { display: flex; gap: 0.5rem; }
+    .news-row .news-input { flex: 1; min-width: 0; }
+    .news-fill, .news-team, .news-delete {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .news-teams { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .news-team.on { background: var(--accent-gold); border-color: var(--accent-gold); color: #0f172a; }
+    #newsPostBtn { margin-top: 1rem; }
+    .news-status { margin-left: 0.6rem; font-size: 0.85rem; font-weight: 700; }
+    .news-recent-title { margin: 1.2rem 0 0.4rem; font-size: 0.85rem; font-weight: 800; color: var(--text-muted); }
+    .news-item { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border-color); font-size: 0.85rem; }
+    .news-item-main { flex: 1; min-width: 0; }
+    .news-item-meta { color: var(--text-muted); font-size: 0.75rem; }
+    .news-delete { color: var(--danger); }
+
     #sqlQueryInput {
       width: 100%;
       background: #0d1527;
@@ -429,6 +466,33 @@
     </div>
 
     <div id="adminContent">
+      <!-- Breaking news for the main site (secpodsite). -->
+      <div class="card" id="news">
+        <div class="section-title">&#128680; Break News on the Main Site</div>
+        <div class="section-desc">Shows right away in the Breaking bar and the News section of the main site's home page, and on each tagged team's page. Only the headline is required.</div>
+        <label class="news-label" for="newsHeadline">Headline</label>
+        <input type="text" id="newsHeadline" class="news-input" maxlength="200" placeholder="Jason Witten named Oklahoma's full-time offensive coordinator">
+        <label class="news-label" for="newsDetails">Details <span>(optional)</span></label>
+        <textarea id="newsDetails" class="news-input" rows="3" maxlength="1000" placeholder="A sentence or two."></textarea>
+        <div class="news-label">Teams <span>(tap any that it's about)</span></div>
+        <div class="news-teams" id="newsTeams"></div>
+        <label class="news-label" for="newsYoutube">Live show or video <span>(YouTube link)</span></label>
+        <div class="news-row">
+          <input type="url" id="newsYoutube" class="news-input" placeholder="https://www.youtube.com/watch?v=...">
+          <button type="button" class="news-fill" id="newsFillLive" onclick="fillLiveShow()">Use the live show</button>
+        </div>
+        <label class="news-label" for="newsX">X post</label>
+        <input type="url" id="newsX" class="news-input" placeholder="https://x.com/MichaelWBratton/status/...">
+        <label class="news-label" for="newsFacebook">Facebook post</label>
+        <input type="url" id="newsFacebook" class="news-input" placeholder="https://www.facebook.com/...">
+        <label class="news-label" for="newsOther">Other link <span>(an article, say)</span></label>
+        <input type="url" id="newsOther" class="news-input" placeholder="https://...">
+        <button type="button" class="btn-run-query" id="newsPostBtn" onclick="postNews()">Post It</button>
+        <span class="news-status" id="newsStatus"></span>
+        <div class="news-recent-title">Recent posts</div>
+        <div id="newsRecent"><div class="empty-note">Loading...</div></div>
+      </div>
+
       <!-- Error log: new errors big and red, fixed ones small underneath. -->
       <div id="errorLog"></div>
 
@@ -1157,7 +1221,102 @@
       loadErrorLog();
     }
 
+    // ---- Break news (site_news; see supabase/site-news.sql) ----
+    const NEWS_TEAMS = ["Alabama", "Arkansas", "Auburn", "Florida", "Georgia", "Kentucky", "LSU", "Ole Miss",
+      "Mississippi State", "Missouri", "Oklahoma", "South Carolina", "Tennessee", "Texas", "Texas A&M", "Vanderbilt"];
+    const newsTeams = new Set();
+
+    function drawNewsTeams() {
+      document.getElementById("newsTeams").innerHTML = NEWS_TEAMS.map(t =>
+        `<button type="button" class="news-team${newsTeams.has(t) ? " on" : ""}" data-team="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");
+    }
+    document.addEventListener("click", e => {
+      const btn = e.target.closest(".news-team");
+      if (!btn) return;
+      const t = btn.dataset.team;
+      newsTeams.has(t) ? newsTeams.delete(t) : newsTeams.add(t);
+      btn.classList.toggle("on", newsTeams.has(t));
+    });
+
+    // The live show now, or the newest video if they're not live.
+    async function fillLiveShow() {
+      const btn = document.getElementById("newsFillLive");
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      try {
+        const { data, error } = await supabaseClient.functions.invoke("latest-videos");
+        const v = !error && data && (data.live || (data.videos && data.videos[0]));
+        if (v) {
+          document.getElementById("newsYoutube").value = `https://www.youtube.com/watch?v=${v.id}`;
+          btn.textContent = data.live ? "Got the live show" : "Got the newest video";
+        } else btn.textContent = "Couldn't find it";
+      } catch (e) {
+        btn.textContent = "Couldn't find it";
+      }
+      btn.disabled = false;
+    }
+
+    function newsUrl(id) {
+      const v = document.getElementById(id).value.trim();
+      if (!v) return null;
+      const url = /^https?:\/\//i.test(v) ? v.replace(/^http:/i, "https:") : `https://${v}`;
+      try { new URL(url); return url; } catch (e) { return undefined; }
+    }
+
+    async function postNews() {
+      const status = document.getElementById("newsStatus");
+      const headline = document.getElementById("newsHeadline").value.trim();
+      if (headline.length < 3) { status.style.color = "var(--danger)"; status.textContent = "Add a headline."; return; }
+      const links = { youtube_url: newsUrl("newsYoutube"), x_url: newsUrl("newsX"), facebook_url: newsUrl("newsFacebook"), other_url: newsUrl("newsOther") };
+      if (Object.values(links).includes(undefined)) { status.style.color = "var(--danger)"; status.textContent = "One of the links isn't a web address."; return; }
+      const btn = document.getElementById("newsPostBtn");
+      btn.disabled = true;
+      status.style.color = "var(--text-muted)";
+      status.textContent = "Posting...";
+      const { error } = await supabaseClient.from("site_news").insert({
+        headline, details: document.getElementById("newsDetails").value.trim() || null, teams: [...newsTeams], ...links
+      });
+      btn.disabled = false;
+      if (error) { status.style.color = "var(--danger)"; status.textContent = `Didn't post: ${error.message}`; return; }
+      status.style.color = "var(--success)";
+      status.textContent = "Posted. It's on the site now.";
+      ["newsHeadline", "newsDetails", "newsYoutube", "newsX", "newsFacebook", "newsOther"].forEach(id => { document.getElementById(id).value = ""; });
+      newsTeams.clear();
+      drawNewsTeams();
+      document.getElementById("newsFillLive").textContent = "Use the live show";
+      loadNews();
+    }
+
+    async function loadNews() {
+      const box = document.getElementById("newsRecent");
+      const { data, error } = await supabaseClient.from("site_news")
+        .select("id, created_at, headline, teams").order("created_at", { ascending: false }).limit(10);
+      if (error) {
+        box.innerHTML = `<div class="empty-note" style="color: var(--danger);">${/site_news/.test(error.message) ? "Run supabase/site-news.sql first." : escapeHtml(error.message)}</div>`;
+        return;
+      }
+      if (!data.length) { box.innerHTML = `<div class="empty-note">Nothing posted yet.</div>`; return; }
+      box.innerHTML = data.map(n => `
+        <div class="news-item">
+          <div class="news-item-main">
+            <div>${escapeHtml(n.headline)}</div>
+            <div class="news-item-meta">${new Date(n.created_at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}${n.teams && n.teams.length ? ` · ${escapeHtml(n.teams.join(", "))}` : ""}</div>
+          </div>
+          <button type="button" class="news-delete" onclick="deleteNews(${Number(n.id)}, this)">Delete</button>
+        </div>`).join("");
+    }
+
+    async function deleteNews(id, btn) {
+      if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; return; }
+      btn.disabled = true;
+      const { error } = await supabaseClient.from("site_news").delete().eq("id", id);
+      if (error) { btn.disabled = false; btn.textContent = "Failed. Retry"; return; }
+      loadNews();
+    }
+
     async function loadEverything() {
+      drawNewsTeams();
+      loadNews();
       loadErrorLog();
       loadEmailReminders();
       loadLockTakes();
