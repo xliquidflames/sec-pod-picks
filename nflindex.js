@@ -519,7 +519,7 @@ function playoffRow(r) {
   const tag = PLAYOFF_CLINCH[r.clinch] ? `<span class="pp-clinch">${PLAYOFF_CLINCH[r.clinch]}</span>` : "";
   return `
     <div class="pp-row" style="--pp-color:${color}">
-      <img class="pp-logo" src="${escapeHtml(logo)}" alt="">
+      <img class="pp-logo" src="${escapeHtml(logo)}" alt="" data-fixed-size>
       <span class="pp-seed">${r.seed}</span>
       <span class="pp-name${name.length >= 9 ? " pp-long" : ""}">${escapeHtml(name)}${tag}</span>
       <span class="pp-record">${escapeHtml(r.record)}</span>

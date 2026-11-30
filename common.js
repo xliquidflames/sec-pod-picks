@@ -1610,6 +1610,8 @@ function growLogo(img) {
 }
 
 async function tileLogo(img) {
+  // Logos sized to fit a fixed space (the Playoff Picture) stay as they are.
+  if (img.hasAttribute("data-fixed-size")) return;
   if (!LOGO_TILES_ON) return growLogo(img);
   if (img.dataset.tile) return;
   const match = (img.getAttribute("src") || "").match(LOGO_RE);
