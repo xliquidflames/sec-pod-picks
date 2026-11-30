@@ -267,6 +267,9 @@
     .news-item-main { flex: 1; min-width: 0; }
     .news-item-meta { color: var(--text-muted); font-size: 0.75rem; }
     .news-delete { color: var(--danger); }
+    .news-actions { display: flex; flex-direction: column; gap: 0.35rem; }
+    .news-editing { outline: 2px solid var(--accent-gold); outline-offset: 4px; border-radius: 12px; }
+    #newsCancelBtn { margin-left: 0.4rem; }
 
     #sqlQueryInput {
       width: 100%;
@@ -488,6 +491,7 @@
         <label class="news-label" for="newsOther">Other link <span>(an article, say)</span></label>
         <input type="url" id="newsOther" class="news-input" placeholder="https://...">
         <button type="button" class="btn-run-query" id="newsPostBtn" onclick="postNews()">Post It</button>
+        <button type="button" class="news-fill" id="newsCancelBtn" onclick="cancelEditNews()" style="display: none;">Cancel</button>
         <span class="news-status" id="newsStatus"></span>
         <div class="news-recent-title">Recent posts</div>
         <div id="newsRecent"><div class="empty-note">Loading...</div></div>
@@ -1225,6 +1229,9 @@
     const NEWS_TEAMS = ["Alabama", "Arkansas", "Auburn", "Florida", "Georgia", "Kentucky", "LSU", "Ole Miss",
       "Mississippi State", "Missouri", "Oklahoma", "South Carolina", "Tennessee", "Texas", "Texas A&M", "Vanderbilt"];
     const newsTeams = new Set();
+    const NEWS_FIELDS = { newsHeadline: "headline", newsDetails: "details", newsYoutube: "youtube_url", newsX: "x_url", newsFacebook: "facebook_url", newsOther: "other_url" };
+    // The post being edited, or null when the form makes a new one.
+    let editingNewsId = null;
 
     function drawNewsTeams() {
       document.getElementById("newsTeams").innerHTML = NEWS_TEAMS.map(t =>
@@ -1273,18 +1280,55 @@
       btn.disabled = true;
       status.style.color = "var(--text-muted)";
       status.textContent = "Posting...";
-      const { error } = await supabaseClient.from("site_news").insert({
-        headline, details: document.getElementById("newsDetails").value.trim() || null, teams: [...newsTeams], ...links
-      });
+      const row = { headline, details: document.getElementById("newsDetails").value.trim() || null, teams: [...newsTeams], ...links };
+      const editing = editingNewsId;
+      const { error } = editing
+        ? await supabaseClient.from("site_news").update(row).eq("id", editing)
+        : await supabaseClient.from("site_news").insert(row);
       btn.disabled = false;
-      if (error) { status.style.color = "var(--danger)"; status.textContent = `Didn't post: ${error.message}`; return; }
+      if (error) { status.style.color = "var(--danger)"; status.textContent = `Didn't ${editing ? "save" : "post"}: ${error.message}`; return; }
+      resetNewsForm();
+      if (editing && location.search) history.replaceState(null, "", location.pathname + "#news");
       status.style.color = "var(--success)";
-      status.textContent = "Posted. It's on the site now.";
-      ["newsHeadline", "newsDetails", "newsYoutube", "newsX", "newsFacebook", "newsOther"].forEach(id => { document.getElementById(id).value = ""; });
+      status.textContent = editing ? "Saved. The site shows the change now." : "Posted. It's on the site now.";
+      loadNews();
+    }
+
+    function resetNewsForm() {
+      Object.keys(NEWS_FIELDS).forEach(id => { document.getElementById(id).value = ""; });
       newsTeams.clear();
       drawNewsTeams();
+      editingNewsId = null;
       document.getElementById("newsFillLive").textContent = "Use the live show";
-      loadNews();
+      document.getElementById("newsPostBtn").textContent = "Post It";
+      document.getElementById("newsCancelBtn").style.display = "none";
+      document.getElementById("news").classList.remove("news-editing");
+      document.getElementById("newsStatus").textContent = "";
+    }
+
+    function cancelEditNews() {
+      resetNewsForm();
+      if (location.search) history.replaceState(null, "", location.pathname);
+    }
+
+    // Load a post into the form; Post It becomes Save Changes.
+    async function editNews(id) {
+      const status = document.getElementById("newsStatus");
+      const { data, error } = await supabaseClient.from("site_news")
+        .select("id, headline, details, teams, youtube_url, x_url, facebook_url, other_url").eq("id", id).maybeSingle();
+      if (error || !data) { status.style.color = "var(--danger)"; status.textContent = "Couldn't find that post."; return; }
+      resetNewsForm();
+      Object.entries(NEWS_FIELDS).forEach(([el, field]) => { document.getElementById(el).value = data[field] || ""; });
+      (data.teams || []).forEach(t => newsTeams.add(t));
+      drawNewsTeams();
+      editingNewsId = data.id;
+      document.getElementById("newsPostBtn").textContent = "Save Changes";
+      document.getElementById("newsCancelBtn").style.display = "inline-block";
+      const card = document.getElementById("news");
+      card.classList.add("news-editing");
+      status.style.color = "var(--accent-gold)";
+      status.textContent = "Editing a post.";
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     async function loadNews() {
@@ -1302,7 +1346,10 @@
             <div>${escapeHtml(n.headline)}</div>
             <div class="news-item-meta">${new Date(n.created_at).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}${n.teams && n.teams.length ? ` · ${escapeHtml(n.teams.join(", "))}` : ""}</div>
           </div>
-          <button type="button" class="news-delete" onclick="deleteNews(${Number(n.id)}, this)">Delete</button>
+          <div class="news-actions">
+            <button type="button" class="news-fill" onclick="editNews(${Number(n.id)})">Edit</button>
+            <button type="button" class="news-delete" onclick="deleteNews(${Number(n.id)}, this)">Delete</button>
+          </div>
         </div>`).join("");
     }
 
@@ -1311,12 +1358,16 @@
       btn.disabled = true;
       const { error } = await supabaseClient.from("site_news").delete().eq("id", id);
       if (error) { btn.disabled = false; btn.textContent = "Failed. Retry"; return; }
+      if (editingNewsId === id) resetNewsForm();
       loadNews();
     }
 
     async function loadEverything() {
       drawNewsTeams();
       loadNews();
+      // From an Edit link on the main site: admin.html?edit=12#news
+      const editId = Number(new URLSearchParams(location.search).get("edit"));
+      if (editId) editNews(editId);
       loadErrorLog();
       loadEmailReminders();
       loadLockTakes();
