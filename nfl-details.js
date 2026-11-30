@@ -599,7 +599,7 @@ async function nflByeTeams(week, games) {
   if (playing.size < 2) return [];
   return all.filter(t => !playing.has(String(t.id)))
     .map(t => ({ id: String(t.id), name: t.shortDisplayName || t.name, logo: teamLogoFrom(t) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 }
 
 // ---- Game details: where and when, the game or its preview, both schedules ----

@@ -515,12 +515,13 @@ function playoffRow(r) {
   const abbr = (t.abbreviation || "").toUpperCase();
   const logo = (t.logos && t.logos[0] && t.logos[0].href) || `https://a.espncdn.com/i/teamlogos/nfl/500/${encodeURIComponent(abbr.toLowerCase())}.png`;
   const color = NFL_COLORS[abbr] ? `#${NFL_COLORS[abbr]}` : "#334155";
+  const name = t.shortDisplayName || t.name || t.displayName || abbr;
   const tag = PLAYOFF_CLINCH[r.clinch] ? `<span class="pp-clinch">${PLAYOFF_CLINCH[r.clinch]}</span>` : "";
   return `
     <div class="pp-row" style="--pp-color:${color}">
-      <span class="pp-seed">${r.seed}</span>
       <img class="pp-logo" src="${escapeHtml(logo)}" alt="">
-      <span class="pp-name">${escapeHtml(t.shortDisplayName || t.name || t.displayName || abbr)}${tag}</span>
+      <span class="pp-seed">${r.seed}</span>
+      <span class="pp-name${name.length >= 9 ? " pp-long" : ""}">${escapeHtml(name)}${tag}</span>
       <span class="pp-record">${escapeHtml(r.record)}</span>
     </div>`;
 }

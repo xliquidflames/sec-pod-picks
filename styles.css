@@ -5847,6 +5847,8 @@ button.tourney-banner {
   text-align: center;
 }
 .pp-row {
+  --pp-panel: 40px;
+  --pp-logo: 30px;
   position: relative;
   display: flex;
   align-items: center;
@@ -5857,31 +5859,33 @@ button.tourney-banner {
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 7px;
   overflow: hidden;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.92) 40px, var(--pp-color) 40px);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.92) var(--pp-panel), var(--pp-color) var(--pp-panel));
 }
 .pp-row::after {
   content: "";
   position: absolute;
-  inset: 0 0 0 40px;
+  inset: 0 0 0 var(--pp-panel);
   background: linear-gradient(90deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.3));
   pointer-events: none;
 }
 .pp-seed {
-  position: absolute;
-  left: 3px;
-  top: 1px;
+  position: relative;
   z-index: 1;
-  color: #111;
-  font-size: 0.58rem;
+  flex: none;
+  margin-left: calc((var(--pp-panel) - var(--pp-logo)) / 2);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.66rem;
   font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
-.pp-logo { width: 30px; height: 30px; margin-left: 8px; object-fit: contain; flex: none; }
+.pp-logo { width: var(--pp-logo); height: var(--pp-logo); margin-left: calc((var(--pp-panel) - var(--pp-logo)) / 2); object-fit: contain; flex: none; }
 .pp-name {
   position: relative;
   z-index: 1;
   flex: 1;
   min-width: 0;
-  margin-left: 0.25rem;
+  margin-left: 0.1rem;
   color: #fff;
   font-weight: 800;
   font-size: 0.72rem;
@@ -5892,6 +5896,7 @@ button.tourney-banner {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pp-name.pp-long { font-size: 0.64rem; letter-spacing: -0.3px; }
 .pp-clinch {
   display: block;
   font-size: 0.52rem;
@@ -5925,10 +5930,8 @@ button.tourney-banner {
 .pp-divider::before, .pp-divider::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--text-muted); opacity: 0.6; }
 .pp-note { margin-top: 0.4rem; color: var(--text-muted); font-size: 0.68rem; text-align: center; }
 @media (min-width: 560px) {
-  .pp-row { height: 48px; padding-right: 0.7rem; background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.92) 54px, var(--pp-color) 54px); }
-  .pp-row::after { left: 54px; }
-  .pp-logo { width: 42px; height: 42px; margin-left: 9px; }
-  .pp-name { font-size: 0.95rem; }
+  .pp-row { --pp-panel: 54px; --pp-logo: 42px; height: 48px; padding-right: 0.7rem; }
+  .pp-name, .pp-name.pp-long { font-size: 0.95rem; letter-spacing: 0; }
   .pp-record { font-size: 1.4rem; letter-spacing: 0; }
 }
 
