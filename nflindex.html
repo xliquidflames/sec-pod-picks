@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NFL Pick'em Headquarters</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- styles.css, config.js, common.js, nfl.js: see load.js -->
-  <script src="load.js" data-load="nfl.js"></script>
+  <!-- styles.css, config.js, common.js, nfl.js, nfl-details.js: see load.js -->
+  <script src="load.js" data-load="nfl.js nfl-details.js"></script>
 </head>
 <body>
 
@@ -64,6 +64,14 @@
       <div id="myTeamBox" class="my-team-card"></div>
     </div>
 
+    <!-- Division Standings, from ESPN (nfl-details.js). -->
+    <div class="card">
+      <div class="section-title-bar">
+        <h2 class="section-title">Division Standings</h2>
+      </div>
+      <div id="divisionStandings"><div class="team-sched-note">Loading standings...</div></div>
+    </div>
+
     <div class="section-divider"></div>
 
     <div class="week-selector-bar">
@@ -108,6 +116,7 @@
         <div id="scheduleList">
           <div style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">Loading schedule...</div>
         </div>
+        <div id="byeBox" class="bye-box" style="display: none;"></div>
       </div>
 
       <div class="card elevated-card">
@@ -179,6 +188,27 @@
         </p>
       </div>
     </footer>
+
+    <div id="infoOverlay" class="team-sched-overlay" onclick="if (event.target === this) closeInfoModal()">
+      <div class="team-sched-modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+        <div class="team-sched-header">
+          <div class="team-sched-title" id="infoTitle"></div>
+          <button type="button" class="team-sched-close" onclick="closeInfoModal()" aria-label="Close">&times;</button>
+        </div>
+        <div class="team-sched-body" id="infoBody"></div>
+      </div>
+    </div>
+
+    <div id="teamSchedOverlay" class="team-sched-overlay" onclick="if (event.target === this) closeTeamSchedule()">
+      <div class="team-sched-modal" role="dialog" aria-modal="true" aria-labelledby="teamSchedTitle">
+        <div class="team-sched-header">
+          <img id="teamSchedLogo" src="" alt="" style="display:none;" />
+          <div class="team-sched-title" id="teamSchedTitle"></div>
+          <button type="button" class="team-sched-close" onclick="closeTeamSchedule()" aria-label="Close">&times;</button>
+        </div>
+        <div class="team-sched-body" id="teamSchedBody"></div>
+      </div>
+    </div>
 
   </div>
 

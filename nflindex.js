@@ -48,8 +48,11 @@ async function fetchEspnSchedule(week) {
           matchupKey: (ev.id !== undefined && ev.id !== null) ? String(ev.id) : buildMatchupKey(awayName, homeName),
           teamA: awayName,
           teamB: homeName,
-          logoA: nflLogoHtml(away.team),
-          logoB: nflLogoHtml(home.team),
+          logoA: nflTeamLogo(away.team),
+          logoB: nflTeamLogo(home.team),
+          teamIdA: String(away.team.id || ""),
+          teamIdB: String(home.team.id || ""),
+          eventId: ev.id !== undefined && ev.id !== null ? String(ev.id) : "",
           kickoff,
           rawOdds,
           detail: isFinal ? "" : isLive ? `${time} | ${venue}` : `${time} | ${rawOdds || "Line: TBD"} | ${venue}`,
@@ -172,6 +175,55 @@ function renderNflYourSeason() {
   renderYourSeason(computePathsToFirst(weekSchedules[activeWeek] || []), computeSeasonBreakdowns());
 }
 
+// A team's logo that opens its schedule when tapped (nfl-details.js).
+function nflTeamLogo(team) {
+  const img = nflLogoHtml(team);
+  if (!img || !team || !team.id) return img;
+  const name = escapeHtml(team.shortDisplayName || team.name || "");
+  return `<span class="team-logo-btn" role="button" tabindex="0" title="${name} schedule" data-team-id="${escapeHtml(String(team.id))}" data-team-name="${name}" data-team-logo="${escapeHtml(teamLogoFrom(team))}">${img}</span>`;
+}
+
+// Team schedules highlight the week being shown; byes come from ESPN's
+// week numbers.
+scheduleOptions.currentWeek = () => activeWeek;
+
+// "Details" opens the game details under the game.
+function toggleInlineDetails(btn, eventId) {
+  const row = btn.closest(".schedule-row");
+  const open = row.querySelector(".inline-details-row");
+  if (open) {
+    open.remove();
+    row.classList.remove("details-open");
+    btn.innerHTML = "Details &#9662;";
+    return;
+  }
+  const box = document.createElement("div");
+  box.className = "inline-details-row";
+  box.innerHTML = `<div class="inline-details"></div>
+    <button type="button" class="details-link inline-details-close">Hide Details &#9652;</button>`;
+  box.querySelector(".inline-details-close").onclick = () => {
+    toggleInlineDetails(btn, eventId);
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  row.appendChild(box);
+  row.classList.add("details-open");
+  btn.innerHTML = "Hide &#9652;";
+  renderGameDetails(box.querySelector(".inline-details"), eventId);
+}
+
+async function renderByes(games) {
+  const box = document.getElementById("byeBox");
+  if (!box) return;
+  const week = activeWeek;
+  const teams = await nflByeTeams(week, games);
+  if (week !== activeWeek) return;
+  if (!teams.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  box.innerHTML = `
+    <span class="bye-label">On A Bye:<small>Tap for schedule</small></span>
+    <span class="bye-logos">${teams.map(t => `<span class="team-logo-btn" role="button" tabindex="0" title="${escapeHtml(t.name)}" data-team-id="${escapeHtml(t.id)}" data-team-name="${escapeHtml(t.name)}" data-team-logo="${escapeHtml(t.logo)}">${t.logo ? `<img src="${escapeHtml(t.logo)}" alt="${escapeHtml(t.name)}" class="nfl-logo" onerror="this.style.display='none'">` : escapeHtml(t.name)}</span>`).join("")}</span>`;
+  box.style.display = "flex";
+}
+
 function renderSchedule(games) {
   const container = document.getElementById("scheduleList");
   if (!container) return;
@@ -207,11 +259,14 @@ function renderSchedule(games) {
             </div>`
           : `<div class="schedule-matchup nfl-matchup">${g.logoA}${g.teamA} <span class="nfl-vs">@</span> ${g.logoB}${g.teamB}</div>`}
           ${g.detail ? `<span class="schedule-detail">${g.detail}</span>` : ''}
+          ${g.eventId ? `<button type="button" class="details-link" onclick="toggleInlineDetails(this, '${g.eventId}')">Details &#9662;</button>` : ""}
         </div>
         ${winner && !g.isFinal ? `<div class="schedule-winner">${winner}</div>` : ''}
       </div>
     `;
   }).join("");
+  renderByes(games);
+  preloadDetails();
 }
 
 // The stat cards above the weekly picks list.
@@ -408,6 +463,7 @@ function toggleTierExpand(gridId) {
 
 // The current week runs until the Tuesday after its last game.
 startLeaderboard(lastKickoff => nextDayStart(lastKickoff, 2));
+renderDivisionStandings();
 
 // ---- Playoff Picture ----
 // ESPN's standings, seeded with the NFL's tiebreakers: the 4 division leaders,

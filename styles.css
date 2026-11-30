@@ -5931,3 +5931,41 @@ button.tourney-banner {
   .pp-name { font-size: 0.95rem; }
   .pp-record { font-size: 1.4rem; letter-spacing: 0; }
 }
+
+/* ---- NFL page: details, tappable logos, byes, division standings (nfl-details.js) ---- */
+.team-logo-btn { display: inline-flex; cursor: pointer; }
+#scheduleList .schedule-row > div:first-child { width: 100%; }
+#scheduleList .inline-details-row {
+  width: 100%;
+  margin-top: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+  text-align: left;
+}
+#scheduleList .schedule-row.details-open { border-color: var(--accent-gold); }
+#byeBox { margin-top: 0.6rem; }
+.div-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+.div-table { margin-bottom: 0.7rem; }
+.div-name {
+  margin-bottom: 0.25rem;
+  color: var(--accent-gold);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.div-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.35rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.div-row:first-of-type { border-top: 0; }
+.div-row img { width: 1.35rem; height: 1.35rem; object-fit: contain; flex: none; }
+.div-team { flex: 1; min-width: 0; font-weight: 800; }
+.div-rec { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+.div-div { flex: none; min-width: 2.3rem; color: var(--text-muted); font-size: 0.72rem; text-align: right; }
+.div-note { color: var(--text-muted); font-size: 0.72rem; text-align: center; }
