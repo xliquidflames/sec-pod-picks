@@ -21,8 +21,10 @@ function saveDraft(host) {
   st.dirty = true;
   const picks = {};
   currentSchedule.forEach(g => { if (st.picks[g.matchupKey]) picks[g.matchupKey] = st.picks[g.matchupKey]; });
+  // Games emptied out, so a restored draft clears them too.
+  const cleared = [...(st.cleared || [])];
   try {
-    localStorage.setItem(draftKey(host), JSON.stringify({ picks, scores: st.scores, lock: st.lock }));
+    localStorage.setItem(draftKey(host), JSON.stringify({ picks, scores: st.scores, lock: st.lock, cleared }));
   } catch (_) {}
   setStatus("var(--accent-gold)", "Not saved yet.");
 }
@@ -146,8 +148,23 @@ function onScoreInput(host, matchupKey) {
   st.scores[matchupKey] = { ...st.scores[matchupKey], teamA: inpA.value, teamB: inpB.value };
   const a = parseInt(inpA.value, 10), b = parseInt(inpB.value, 10);
   if (!isNaN(a) && !isNaN(b) && a !== b) st.picks[matchupKey] = a > b ? g.teamA : g.teamB;
+  // Both boxes emptied: no pick for this game.
+  st.cleared = st.cleared || new Set();
+  if (inpA.value.trim() === "" && inpB.value.trim() === "") { clearPick(st, g); st.cleared.add(matchupKey); }
+  else st.cleared.delete(matchupKey);
   markWinner(host, matchupKey);
   saveDraft(host);
+}
+
+// Takes back a host's pick and scores for one game, under every key older
+// entries may have used for it (game number, or a team name match).
+function clearPick(st, g) {
+  const teams = [normalizeTeam(g.teamA), normalizeTeam(g.teamB)];
+  Object.keys(st.picks).forEach(k => {
+    if (NON_PICK_KEYS.includes(k)) return;
+    if (k === g.matchupKey || k === String(g.id) || teams.includes(normalizeTeam(st.picks[k]))) delete st.picks[k];
+  });
+  [g.matchupKey, g.id, String(g.id)].forEach(k => { delete st.scores[k]; });
 }
 
 function markWinner(host, matchupKey) {
@@ -258,6 +275,13 @@ function restoreDraft(host) {
     if (sc) {
       st.scores[g.matchupKey] = { ...st.scores[g.matchupKey], ...sc };
       fillScores(host, g.matchupKey, st.scores[g.matchupKey]);
+    }
+    // Cleared on this phone but not saved yet.
+    const cleared = draft.cleared && draft.cleared.includes(g.matchupKey);
+    if (cleared) {
+      clearPick(st, g);
+      (st.cleared = st.cleared || new Set()).add(g.matchupKey);
+      fillScores(host, g.matchupKey, { teamA: "", teamB: "" });
     }
   });
   st.lock = draft.lock || null;
