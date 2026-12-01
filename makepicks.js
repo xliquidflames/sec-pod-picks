@@ -104,6 +104,8 @@ async function initForm() {
   }
   setupLockNote(account);
   preloadDetails(currentSchedule.map(g => g.eventId));
+  // The SEC Championship and bowls are a few games: details start open.
+  if (targetWeek >= RW) setAllCardDetails(true);
   startLockCountdown();
 }
 
