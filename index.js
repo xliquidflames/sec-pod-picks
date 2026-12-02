@@ -140,8 +140,9 @@ async function fetchEspnSchedule(week) {
       // AP rank (ESPN sends 99 when unranked) sits on the logo's corner,
       // after the logo's text fallback so the fallback still works.
       const rankSpan = r => (r >= 1 && r <= 25) ? `<span class="matchup-rank">#${r}</span>` : "";
+      // data-team lets the picks cards mark each player's pick (common.js).
       const logoCell = (c, name, logo, isSec) =>
-        `<span class="matchup-logo-wrap">${teamLogoHtml(name, logo, isSec)}${rankSpan(c.curatedRank && c.curatedRank.current)}</span>`;
+        `<span class="matchup-logo-wrap" data-team="${escapeHtml(normalizeTeam(name))}">${teamLogoHtml(name, logo, isSec)}${rankSpan(c.curatedRank && c.curatedRank.current)}</span>`;
       const matchupLabel = `<span class="matchup-logo-row">${logoCell(away, awayName, awayLogo, awayIsSec)}<span class="matchup-at-symbol">@</span>${logoCell(home, homeName, homeLogo, homeIsSec)}</span>`;
       const rankOf = c => { const r = c.curatedRank && c.curatedRank.current; return r >= 1 && r <= 25 ? r : null; };
 
@@ -198,6 +199,7 @@ async function fetchEspnSchedule(week) {
         teamA,
         teamB,
         matchupLabel,
+        teamLogos: { [normalizeTeam(awayName)]: awayLogo, [normalizeTeam(homeName)]: homeLogo },
         rawOdds,
         detail,
         eventId: (ev.id !== undefined && ev.id !== null) ? String(ev.id) : null,

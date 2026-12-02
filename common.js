@@ -1876,6 +1876,9 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
 
   const paths = computePathsToFirst(games);
   const seasons = computeSeasonBreakdowns();
+  // A week of a few games (the SEC Championship, the Playoff): each player's
+  // picks show as logos on their collapsed row.
+  const fewGames = games.length > 0 && games.length <= 4 && games.every(g => g.teamLogos);
 
   cousinRows.forEach(c => {
     const item = document.createElement("div");
@@ -1895,6 +1898,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
           ${hitLotw ? `<span class="lotw-hit-badge" style="font-size: 0.58rem; padding: 0.05rem 0.25rem;">LOTW <span class="lotw-check">✓</span></span>` : ''}
           ${takesOn ? lockTakeFlag(c.user_name) : ''}
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-gold); margin-left: 0.4rem;">${c.score.correct}-${c.score.incorrect}</span>
+          ${fewGames ? headerPickLogos(picks, games) : ""}
         </div>
         <span style="color: var(--accent-gold); font-weight: bold;">+</span>
       </div>
@@ -1906,7 +1910,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
           const isCousinLock = isLockActiveThisWeek && isLockMatch(picks, g);
           return `
             <div class="pick-line ${isCousinLock ? 'host-lock-cell' : ''}">
-              <span class="pick-line-matchup">${g.matchupLabel}</span>
+              <span class="pick-line-matchup">${markPickedLogo(g.matchupLabel, uPick)}</span>
               <span class="${getPickClass(uPick, g, activeWeek)}">
                 ${swingKeys.has(g.matchupKey) ? '<span class="swing-badge">SWING</span>' : ''}
                 ${isCousinLock ? '<span class="lock-badge">LOCK</span>' : ''}
@@ -1923,6 +1927,28 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
   renderLockTakes(games, takesOn ? cousinRows : []);
   renderYourSeason(paths, seasons);
   pinMyCard();
+}
+
+// The picked team's logo stays bright with a gold ring; the other fades.
+function markPickedLogo(label, pick) {
+  if (!pick || pick === "No Pick" || !/data-team=/.test(label || "")) return label;
+  const key = escapeHtml(normalizeTeam(pick));
+  const marked = label.replace(`data-team="${key}"`, `data-team="${key}" data-picked`);
+  return marked === label ? label : marked.replace('class="matchup-logo-row"', 'class="matchup-logo-row has-pick"');
+}
+
+// Logos of a player's picks, for their collapsed row on a few-games week.
+function headerPickLogos(picks, games) {
+  const logos = games.map(g => {
+    const pick = getMatchedUserPick(picks, g);
+    if (!pick) return "";
+    const logo = g.teamLogos[normalizeTeam(pick)];
+    const cls = getPickClass(pick, g, activeWeek);
+    return logo
+      ? `<img class="cousin-pick-logo ${cls}" src="${logo}" alt="${escapeHtml(pick)}" title="Picked ${escapeHtml(pick)}" onerror="this.style.display='none'">`
+      : `<span class="cousin-pick-text ${cls}">${escapeHtml(shortenPickDisplay(pick))}</span>`;
+  }).filter(Boolean);
+  return logos.length ? `<span class="cousin-pick-logos">${logos.join("")}</span>` : "";
 }
 
 // ---- Your Season ----
