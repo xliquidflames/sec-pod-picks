@@ -284,21 +284,30 @@ function isTriplePerfect(scoreObj, pickClass, isLocked, game) {
   return predA === game.finalScoreA && predB === game.finalScoreB;
 }
 
-// Once a game is final: the host (or hosts, on a tie) whose predicted score
-// was nearest, by total points off (predicted 24-17, final 27-20: off by 6).
-// Map of host index -> points off.
-function closestHosts(hosts, g) {
-  const out = new Map();
-  if (!g.isFinal || g.finalScoreA == null || g.finalScoreB == null) return out;
-  const offs = hosts.map(({ scores }) => {
-    const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
-    const a = parseInt(s && s.teamA, 10), b = parseInt(s && s.teamB, 10);
-    return isNaN(a) || isNaN(b) ? null : Math.abs(a - g.finalScoreA) + Math.abs(b - g.finalScoreB);
+// The week's closest predicted score: across every final game, the host
+// pick nearest the real score by total points off (predicted 24-17, final
+// 27-20: off by 6). Ties go to whoever was closer on the margin, then on
+// the total points. Returns { key, hosts: Map(host index -> points off) }.
+function weekClosest(hosts, games) {
+  let best = null;
+  const better = (a, b) => !b || a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  games.forEach(g => {
+    if (!g.isFinal || g.finalScoreA == null || g.finalScoreB == null) return;
+    hosts.forEach(({ scores }, i) => {
+      const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
+      const a = parseInt(s && s.teamA, 10), b = parseInt(s && s.teamB, 10);
+      if (isNaN(a) || isNaN(b)) return;
+      const rank = [
+        Math.abs(a - g.finalScoreA) + Math.abs(b - g.finalScoreB),
+        Math.abs((a - b) - (g.finalScoreA - g.finalScoreB)),
+        Math.abs((a + b) - (g.finalScoreA + g.finalScoreB))
+      ];
+      if (best && best.key === g.matchupKey && same(rank, best.rank)) best.hosts.set(i, rank[0]);
+      else if (better(rank, best && best.rank)) best = { key: g.matchupKey, rank, hosts: new Map([[i, rank[0]]]) };
+    });
   });
-  const best = Math.min(...offs.filter(o => o !== null));
-  if (!isFinite(best)) return out;
-  offs.forEach((o, i) => { if (o === best) out.set(i, o); });
-  return out;
+  return best || { key: null, hosts: new Map() };
 }
 
 // A host's pick cell. Perfect cells wrap their content so it sits above the glow.
@@ -444,6 +453,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
 
   const hostBody = document.getElementById("hostGridBody");
   hostBody.innerHTML = games.length ? "" : `<p class="game-cards-note">No games this week.</p>`;
+  const closestOfWeek = weekClosest(hosts, games);
   const liveMap = liveGames[activeWeek] || {};
 
   games.forEach((g, idx) => {
@@ -453,7 +463,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
     // Predicted scores are saved in teamA/teamB order but shown in the
     // matchup's own away-home order, like the live score.
     const teamAIsAway = normalizeTeam(g.teamA) === normalizeTeam(g.awayName);
-    const closest = closestHosts(hosts, g);
+    const closest = closestOfWeek.key === g.matchupKey ? closestOfWeek.hosts : new Map();
     const hostPick = ({ picks, scores }, i) => {
       const pick = getMatchedUserPick(picks, g) || "-";
       const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
@@ -469,7 +479,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
           <span class="gc-team ${pickClass}">${shortenPickDisplay(pick)}</span>
           ${scoreText ? `<span class="gc-score">${scoreText}</span>` : ""}
           ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>'
-            : closest.has(i) ? `<span class="gc-closest">&#127919; ${closest.get(i) ? `Closest · off by ${closest.get(i)}` : "Nailed it"}</span>` : ""}
+            : closest.has(i) ? `<span class="gc-closest">&#127919; ${closest.get(i) ? `Closest of the week · off by ${closest.get(i)}` : "Nailed it"}</span>` : ""}
         </span>
       </div>`;
     };
