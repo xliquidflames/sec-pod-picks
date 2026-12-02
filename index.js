@@ -284,6 +284,23 @@ function isTriplePerfect(scoreObj, pickClass, isLocked, game) {
   return predA === game.finalScoreA && predB === game.finalScoreB;
 }
 
+// Once a game is final: the host (or hosts, on a tie) whose predicted score
+// was nearest, by total points off (predicted 24-17, final 27-20: off by 6).
+// Map of host index -> points off.
+function closestHosts(hosts, g) {
+  const out = new Map();
+  if (!g.isFinal || g.finalScoreA == null || g.finalScoreB == null) return out;
+  const offs = hosts.map(({ scores }) => {
+    const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
+    const a = parseInt(s && s.teamA, 10), b = parseInt(s && s.teamB, 10);
+    return isNaN(a) || isNaN(b) ? null : Math.abs(a - g.finalScoreA) + Math.abs(b - g.finalScoreB);
+  });
+  const best = Math.min(...offs.filter(o => o !== null));
+  if (!isFinite(best)) return out;
+  offs.forEach((o, i) => { if (o === best) out.set(i, o); });
+  return out;
+}
+
 // A host's pick cell. Perfect cells wrap their content so it sits above the glow.
 function buildPickCellInner(pickText, scoreText, isLocked, isTriple) {
   const inner = `
@@ -436,6 +453,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
     // Predicted scores are saved in teamA/teamB order but shown in the
     // matchup's own away-home order, like the live score.
     const teamAIsAway = normalizeTeam(g.teamA) === normalizeTeam(g.awayName);
+    const closest = closestHosts(hosts, g);
     const hostPick = ({ picks, scores }, i) => {
       const pick = getMatchedUserPick(picks, g) || "-";
       const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
@@ -450,7 +468,8 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
           <span class="gc-host">${SITE.hosts[i]}${isLock ? ' <span class="lock-badge gc-lock">LOCK</span>' : ""}</span>
           <span class="gc-team ${pickClass}">${shortenPickDisplay(pick)}</span>
           ${scoreText ? `<span class="gc-score">${scoreText}</span>` : ""}
-          ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>' : ""}
+          ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>'
+            : closest.has(i) ? `<span class="gc-closest">&#127919; ${closest.get(i) ? `Closest · off by ${closest.get(i)}` : "Nailed it"}</span>` : ""}
         </span>
       </div>`;
     };
