@@ -496,8 +496,15 @@ async function renderCfpRankings(body) {
         ${dark || plain ? `<img src="${escapeHtml(dark || plain)}" alt="${escapeHtml(name)}" data-fixed-size onerror="if(this.dataset.f){this.style.visibility='hidden'}else{this.dataset.f=1;this.src='${escapeHtml(plain)}'}">` : `<span class="cfp-name">${escapeHtml(name)}</span>`}
       </div>`;
   }).join("");
+  // Selection Day: the Sunday after the conference title games, the first
+  // Sunday in December.
+  const dec1 = new Date(SEASON.football, 11, 1);
+  const selection = new Date(SEASON.football, 11, 1 + ((7 - dec1.getDay()) % 7));
+  const selectionText = selection.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const beforeSelection = new Date() < new Date(selection.getTime() + 864e5);
   body.innerHTML = `
     <div class="rankings-caption">${escapeHtml(poll.headline || poll.name || "College Football Playoff Rankings")}</div>
+    ${beforeSelection ? `<div class="cfp-selection">CFP Selection Day: ${selectionText}</div>` : ""}
     <div class="cfp-grid">${tiles}</div>`;
 }
 

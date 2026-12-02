@@ -90,6 +90,19 @@
       <div id="seasonFanStats" class="fan-stats"></div>
     </div>
 
+    <!-- Rankings: the committee's Top 25, the polls, the SEC standings (sec.js). -->
+    <div class="card elevated-card" id="rankingsCard">
+      <div class="section-title-bar">
+        <h2 class="section-title">Rankings</h2>
+      </div>
+      <div class="rank-tabs">
+        <button type="button" class="btn-ctrl rank-tab" data-tab="cfp" onclick="showRankTab('cfp')">Playoffs</button>
+        <button type="button" class="btn-ctrl rank-tab" data-tab="top25" onclick="showRankTab('top25')">Top 25</button>
+        <button type="button" class="btn-ctrl rank-tab" data-tab="sec" onclick="showRankTab('sec')">SEC</button>
+      </div>
+      <div id="rankingsPanel" class="rankings-panel" style="display: none;"></div>
+    </div>
+
     <div class="section-divider"></div>
 
     <div class="week-selector-bar">
@@ -111,17 +124,6 @@
           <span id="hostGridArrow" class="host-toggle-badge">&#9662;</span>
         </div>
         <!-- Rankings: tap a tab to open it, tap it again to close. -->
-        <div class="hub-rankings">
-          <div class="hub-rankings-bar">
-            <span class="hub-sub-title">Rankings</span>
-            <div class="rank-tabs">
-              <button type="button" class="btn-ctrl rank-tab" data-tab="cfp" onclick="showRankTab('cfp')">Playoffs</button>
-              <button type="button" class="btn-ctrl rank-tab" data-tab="top25" onclick="showRankTab('top25')">Top 25</button>
-              <button type="button" class="btn-ctrl rank-tab" data-tab="sec" onclick="showRankTab('sec')">SEC</button>
-            </div>
-          </div>
-          <div id="rankingsPanel" class="rankings-panel" style="display: none;"></div>
-        </div>
         <div class="hub-sub-title hub-games-title" id="weekGamesTitle">Week 1 Games</div>
         <div class="hub-action-row hub-split" style="margin-top: 0.4rem;">
           <div class="hub-group">
