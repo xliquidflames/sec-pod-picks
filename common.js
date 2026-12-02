@@ -2392,7 +2392,9 @@ function renderLockTakes(games, rows) {
     card.id = "lockTakesCard";
     host.after(card);
   }
-  const open = card.querySelector(".lock-takes-body.open") ? " open" : "";
+  // Starts open; after that it stays the way the player left it.
+  const body = card.querySelector(".lock-takes-body");
+  const open = !body || body.classList.contains("open") ? " open" : "";
   card.innerHTML = `
     <div class="lock-takes-head" onclick="this.nextElementSibling.classList.toggle('open')">
       <h2 class="section-title">&#128172; ${isSoloTakeWeek(activeWeek) ? "Takes" : "Lock Takes"} <span class="lock-takes-count">${takes.length}</span></h2>

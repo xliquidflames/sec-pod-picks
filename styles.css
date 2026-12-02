@@ -6004,19 +6004,17 @@ button.tourney-banner {
 #rankingsCard .rank-tabs { margin-bottom: 0.1rem; }
 
 /* ---- Picks cards: each player's pick, easy to spot (common.js) ---- */
-.matchup-logo-row.has-pick .matchup-logo-wrap:not([data-picked]) { opacity: 0.3; filter: grayscale(0.8); }
+.matchup-logo-row.has-pick .matchup-logo-wrap:not([data-picked]) { opacity: 0.25; }
 .matchup-logo-row.has-pick .matchup-logo-wrap[data-picked] .matchup-team-logo {
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--accent-gold), 0 0 10px rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.08);
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.85));
 }
 .cousin-pick-logos { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; }
 .cousin-pick-logo {
   width: 1.75rem;
   height: 1.75rem;
   object-fit: contain;
-  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.25));
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
 }
-.cousin-pick-logo.pick-correct { outline: 2px solid var(--success); outline-offset: 1px; border-radius: 50%; }
-.cousin-pick-logo.pick-incorrect { opacity: 0.45; }
+.cousin-pick-logo.pick-correct { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(34, 197, 94, 0.9)); }
+.cousin-pick-logo.pick-incorrect { opacity: 0.3; filter: none; }
 .cousin-pick-text { font-size: 0.75rem; font-weight: 800; }
