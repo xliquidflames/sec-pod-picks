@@ -451,9 +451,60 @@ async function projectBracket() {
   return { seeds: field, out, autos, ranked, usedLeaders: leaders.length > 0, title: poll.headline || poll.name || "" };
 }
 
+// FBS team colors, for the committee rankings' tiles (once per visit).
+async function loadFbsColors() {
+  if (infoCache.fbsColors) return infoCache.fbsColors;
+  const colors = {};
+  try {
+    const data = await fetchFirstOk([
+      "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?groups=80&limit=300",
+      "https://site.web.api.espn.com/apis/site/v2/sports/football/college-football/teams?groups=80&limit=300"
+    ]);
+    const leagues = (data.sports && data.sports[0] && data.sports[0].leagues) || [];
+    leagues.forEach(l => (l.teams || []).forEach(({ team }) => { if (team && team.color) colors[String(team.id)] = team.color; }));
+  } catch (e) {}
+  return (infoCache.fbsColors = colors);
+}
+
+// The Playoffs tab: the committee's Top 25 as team-colored tiles, like the
+// TV graphic, until the Playoff starts; then the real bracket.
 async function renderCfpRankings(body) {
   body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
-  if (SEASON.past) return renderActualBracket(body);
+  if (SEASON.past || activeWeek > RW) return renderActualBracket(body);
+  let poll, colors;
+  try {
+    [poll, colors] = await Promise.all([loadCfpPoll(), loadFbsColors()]);
+  } catch (e) {
+    body.innerHTML = `<div class="team-sched-note">Couldn't load the rankings right now.</div>`;
+    return;
+  }
+  if (!poll) {
+    body.innerHTML = `<div class="team-sched-note">The committee's rankings aren't out yet. They're released Tuesday nights starting in early November.</div>`;
+    return;
+  }
+  const tiles = poll.ranks.slice().sort((a, b) => a.current - b.current).slice(0, 25).map(r => {
+    const t = r.team || {};
+    const id = String(t.id || "");
+    const name = t.location || t.nickname || t.shortDisplayName || t.name || t.displayName || "";
+    const hex = /^[0-9a-f]{6}$/i.test(t.color || colors[id] || "") ? (t.color || colors[id]) : "334155";
+    // ESPN's logos for dark backgrounds read best on a team-colored tile.
+    const dark = id ? `https://a.espncdn.com/i/teamlogos/ncaa/500-dark/${id}.png` : "";
+    const plain = teamLogoFrom(t);
+    return `
+      <div class="cfp-tile${isSecTeam(name) ? " sec" : ""}" style="--tile:#${hex}" title="#${r.current} ${escapeHtml(name)}${r.recordSummary ? ` · ${escapeHtml(r.recordSummary)}` : ""}">
+        <span class="cfp-rank">${r.current}</span>
+        ${dark || plain ? `<img src="${escapeHtml(dark || plain)}" alt="${escapeHtml(name)}" data-fixed-size onerror="if(this.dataset.f){this.style.visibility='hidden'}else{this.dataset.f=1;this.src='${escapeHtml(plain)}'}">` : `<span class="cfp-name">${escapeHtml(name)}</span>`}
+      </div>`;
+  }).join("");
+  body.innerHTML = `
+    <div class="rankings-caption">${escapeHtml(poll.headline || poll.name || "College Football Playoff Rankings")}</div>
+    <div class="cfp-grid">${tiles}</div>`;
+}
+
+// The projected bracket from the committee's rankings (no longer shown:
+// the Playoffs tab shows the rankings themselves until the Playoff starts).
+async function renderProjectedBracket(body) {
+  body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
   let bracket;
   try {
     bracket = await projectBracket();
