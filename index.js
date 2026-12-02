@@ -479,7 +479,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
           <span class="gc-team ${pickClass}">${shortenPickDisplay(pick)}</span>
           ${scoreText ? `<span class="gc-score">${scoreText}</span>` : ""}
           ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>'
-            : closest.has(i) ? `<span class="gc-closest">&#127919; ${closest.get(i) ? `Closest of the week · off by ${closest.get(i)}` : "Nailed it"}</span>` : ""}
+            : closest.has(i) ? `<span class="gc-closest" title="Closest score of the week${closest.get(i) ? `: off by ${closest.get(i)}` : ""}">&#127919; ${closest.get(i) ? "So close!" : "Nailed it!"}</span>` : ""}
         </span>
       </div>`;
     };
