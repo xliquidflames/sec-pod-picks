@@ -1159,17 +1159,57 @@ function tourneyBodyHtml(t) {
     }).join("")}`).join("");
 }
 
-// A collapsible card for the Info Hub.
+// A conference challenge (the SEC/ACC Challenge, SEC/Big 12...): every
+// game is an SEC team against the other league, and the league that wins
+// more than half of them takes it. Returns the tally, or null.
+function challengeTally(t) {
+  if (!/challenge/i.test(t.name) || !t.games.length || !t.games.every(g => g.away.sec !== g.home.sec)) return null;
+  const other = (t.name.replace(/men'?s|women'?s|challenge/ig, "").split(/[\/&]|\s-\s/)
+    .map(x => x.trim()).find(x => x && !/^sec$/i.test(x))) || "Opponents";
+  let sec = 0, opp = 0;
+  t.games.forEach(g => {
+    if (g.state !== "post") return;
+    const secWon = g.away.sec ? g.away.winner : g.home.winner;
+    secWon ? sec++ : opp++;
+  });
+  const total = t.games.length, need = Math.floor(total / 2) + 1, left = total - sec - opp;
+  return { other, sec, opp, total, need, left };
+}
+
+function challengeHtml(c) {
+  const status = c.sec >= c.need ? `The SEC wins the Challenge!`
+    : c.opp >= c.need ? `The ${escapeHtml(c.other)} wins the Challenge.`
+    : !c.left ? `It ends in a tie.`
+    : `First to ${c.need} wins it · ${c.left} game${c.left === 1 ? "" : "s"} left`;
+  return `
+    <div class="tc-challenge">
+      <div class="tcc-score"><span class="tcc-sec">SEC ${c.sec}</span><span class="tcc-dash">–</span><span class="tcc-opp">${c.opp} ${escapeHtml(c.other)}</span></div>
+      <div class="tcc-bar"><span class="tcc-fill-sec" style="width:${(c.sec / c.total) * 100}%"></span><span class="tcc-fill-opp" style="width:${(c.opp / c.total) * 100}%"></span><span class="tcc-mark"></span></div>
+      <div class="tcc-status">${status}</div>
+    </div>`;
+}
+
+// A card for the Info Hub: the event, where and when, its SEC teams, and a
+// conference challenge's score. The SEC games are in the week's schedule
+// below (tagged with the event), so the card only lists the rest of the
+// field, folded up; "See every game" opens the whole bracket.
 function tourneyCardHtml(t, open) {
   const secs = tourneySecTeams(t);
-  return `
-    <details class="tourney-card" ${open ? "open" : ""}>
-      <summary>
+  const rest = { ...t, games: t.games.filter(g => !g.away.sec && !g.home.sec) };
+  const tally = challengeTally(t);
+  const head = `
         <span class="tc-title">🏆 ${escapeHtml(t.name)}</span>
         <span class="tc-meta">${escapeHtml([t.place, tourneyDates(t)].filter(Boolean).join(" · "))}</span>
-        <span class="tc-sec">${secs.map(n => escapeHtml(shortenPickDisplay(n))).join(", ")}</span>
-      </summary>
-      <div class="tc-body">${tourneyBodyHtml(t)}</div>
+        <span class="tc-sec">${secs.map(n => escapeHtml(shortenPickDisplay(n))).join(", ")}</span>`;
+  const more = `<button type="button" class="tc-more" data-tourney="${escapeHtml(t.name)}" onclick="openTournament(this.dataset.tourney, activeWeek)">See every game ›</button>`;
+  if (!rest.games.length) {
+    return `<div class="tourney-card tc-flat"><div class="tc-head">${head}</div>${tally ? challengeHtml(tally) : ""}<div class="tc-foot">${more}</div></div>`;
+  }
+  return `
+    <details class="tourney-card" ${open ? "open" : ""}>
+      <summary>${head}</summary>
+      ${tally ? challengeHtml(tally) : ""}
+      <div class="tc-body"><div class="tc-rest-note">The rest of the field. SEC games are in the schedule below.</div>${tourneyBodyHtml(rest)}<div class="tc-foot">${more}</div></div>
     </details>`;
 }
 

@@ -128,7 +128,11 @@ async function fetchEspnSchedule(week) {
       }
 
       const rawOdds = comp.odds && comp.odds[0]?.details ? comp.odds[0].details : "";
+      // The event it's part of ("SEC/ACC Men's Challenge"), for its tag.
+      const note = comp.notes && comp.notes[0] && comp.notes[0].headline;
+      const tourney = note ? splitTourneyLabel(note)[0] : "";
       return {
+        tourney,
         matchupKey: (ev.id !== undefined && ev.id !== null) ? String(ev.id) : buildMatchupKey(teamA, teamB),
         teamA,
         teamB,
@@ -385,27 +389,40 @@ function renderGamesGrid(games) {
       </span>`;
   };
   // Finished: logo, team, score @ logo, team, score.
-  const doneRow = g => `
+  const doneRow = (g, day) => `
     <div class="hoops-done-row" ${rowAttrs(g)}>
       ${side(g.awayName, g.awayLogo, g.awayScore, g.homeScore)}
       <span class="done-at">@</span>
       ${side(g.homeName, g.homeLogo, g.homeScore, g.awayScore)}
+      ${gameTag(g, day) ? `<span class="done-tag">${gameTag(g, day)}</span>` : ""}
     </div>`;
   // Coming up: the same slim row, with the tip-off time under it.
   const timeOf = g => hasRealKickoff(g)
     ? g.kickoff.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(":00", "")
     : "TBD";
-  const upcomingRow = g => `
+  const upcomingRow = (g, day) => `
     <div class="hoops-done-row is-upcoming-row" ${rowAttrs(g)}>
       ${side(g.awayName, g.awayLogo, null, null)}
       <span class="done-at">@</span>
       ${side(g.homeName, g.homeLogo, null, null)}
       <span class="upcoming-time">${timeOf(g)}</span>
+      ${gameTag(g, day) ? `<span class="done-tag">${gameTag(g, day)}</span>` : ""}
     </div>`;
-  const card = g => {
+  // A tournament's games are listed here once, with a tag for the event
+  // (tap for its bracket); a day that's all one event gets one tag.
+  const tag = name => name
+    ? `<button type="button" class="tourney-tag" data-tourney="${escapeHtml(name)}" onclick="event.stopPropagation(); openTournament(this.dataset.tourney, activeWeek)">&#127942; ${escapeHtml(name)}</button>`
+    : "";
+  const dayTourney = day => {
+    const names = new Set(day.games.map(g => g.tourney || ""));
+    return names.size === 1 ? [...names][0] : "";
+  };
+  const gameTag = (g, day) => (dayTourney(day) ? "" : tag(g.tourney));
+  const card = (g, day) => {
     const live = g.isLive || liveMap[g.matchupKey] || liveMap[g.id];
     return `
       <div class="hoops-game matchup-cell is-today ${live ? "live-game-row" : ""}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
+        ${gameTag(g, day)}
         ${g.matchupLabel}
         ${g.detail ? `<span class="matchup-subdetail">${g.detail}</span>` : ""}
         ${detailsLink(g)}
@@ -421,7 +438,8 @@ function renderGamesGrid(games) {
     if (isToday) {
       // Every game today gets the full card, finished ones included.
       return `<div class="hoops-day today">Today · ${day.label}</div>
-        ${day.games.map(card).join("")}`;
+        ${dayTourney(day) ? `<div class="day-tourney">${tag(dayTourney(day))}</div>` : ""}
+        ${day.games.map(g => card(g, day)).join("")}`;
     }
     if ((past && allDone) || future) {
       const id = String(day.key);
@@ -432,12 +450,14 @@ function renderGamesGrid(games) {
           <span>${day.label}</span><span class="day-count">${count}</span><span class="day-sign">${open ? "−" : "+"}</span>
         </button>
         <div class="day-games" data-day="${id}" ${open ? "" : "hidden"}>
-          ${day.games.map(g => g.isFinal ? doneRow(g) : upcomingRow(g)).join("")}
+          ${dayTourney(day) ? `<div class="day-tourney">${tag(dayTourney(day))}</div>` : ""}
+          ${day.games.map(g => g.isFinal ? doneRow(g, day) : upcomingRow(g, day)).join("")}
         </div>`;
     }
     // A past day with a game still unfinished, or games with no date yet.
     return `<div class="hoops-day">${day.label || "Date TBD"}</div>
-      ${day.games.map(g => g.isFinal ? doneRow(g) : card(g)).join("")}`;
+      ${dayTourney(day) ? `<div class="day-tourney">${tag(dayTourney(day))}</div>` : ""}
+      ${day.games.map(g => g.isFinal ? doneRow(g, day) : card(g, day)).join("")}`;
   }).join("");
 }
 

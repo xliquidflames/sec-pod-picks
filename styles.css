@@ -6018,3 +6018,43 @@ button.tourney-banner {
 .cousin-pick-logo.pick-correct { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(34, 197, 94, 0.9)); }
 .cousin-pick-logo.pick-incorrect { opacity: 0.3; filter: none; }
 .cousin-pick-text { font-size: 0.75rem; font-weight: 800; }
+
+/* ---- Hoops: tournament tags in the schedule, and the challenge score ---- */
+.tourney-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.1);
+  color: var(--accent-gold);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.day-tourney { grid-column: 1 / -1; display: flex; justify-content: center; margin: 0.1rem 0 0.4rem; }
+.hoops-game .tourney-tag { margin-bottom: 0.3rem; }
+.done-tag { grid-column: 1 / -1; display: flex; justify-content: center; }
+.tc-flat .tc-head { display: grid; gap: 0.1rem; padding: 0.65rem 0.8rem 0.3rem; }
+.tc-foot { display: flex; justify-content: flex-end; padding: 0.2rem 0.8rem 0.6rem; }
+.tc-body .tc-foot { padding: 0.5rem 0 0; }
+.tc-more { border: 0; background: none; color: var(--accent-gold); font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+.tc-rest-note { margin-top: 0.4rem; color: var(--text-muted); font-size: 0.72rem; }
+.tc-challenge { padding: 0.4rem 0.8rem 0.2rem; }
+.tcc-score { display: flex; align-items: baseline; justify-content: center; gap: 0.5rem; font-weight: 900; font-size: 1.15rem; }
+.tcc-sec { color: var(--accent-gold); }
+.tcc-opp { color: var(--text-main); }
+.tcc-dash { color: var(--text-muted); }
+.tcc-bar { position: relative; display: flex; justify-content: space-between; height: 0.55rem; margin: 0.35rem 0; border-radius: 999px; background: var(--bg-main); overflow: visible; }
+.tcc-fill-sec { height: 100%; border-radius: 999px 0 0 999px; background: var(--accent-gold); }
+.tcc-fill-opp { height: 100%; border-radius: 0 999px 999px 0; background: #60a5fa; }
+.tcc-mark { position: absolute; left: 50%; top: -0.2rem; bottom: -0.2rem; width: 2px; background: var(--text-main); opacity: 0.7; }
+.tcc-status { color: var(--text-muted); font-size: 0.72rem; text-align: center; }
