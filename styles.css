@@ -6072,3 +6072,8 @@ button.tourney-banner {
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+.season-closest:empty { display: none; }
+.season-closest { margin-top: 0.6rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border-color); border-left: 3px solid var(--accent-gold); border-radius: 8px; background: var(--bg-card-alt); font-size: 0.82rem; }
+.season-closest-title { color: var(--accent-gold); font-size: 0.75rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+.season-closest-title span { margin-left: 0.3rem; color: var(--text-muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
+.season-closest-line { margin-top: 0.2rem; color: var(--text-main); }

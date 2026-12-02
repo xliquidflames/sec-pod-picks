@@ -383,6 +383,45 @@ function computeSeasonTotals() {
   records.forEach(el => el.classList.toggle("long", long));
 
   renderPodium(Object.values(cousinTotals), anyDecidedGames, { namesOpen: true, noun: SITE.players.many });
+  renderSeasonClosest();
+}
+
+// The season's closest predicted score by a host, with the same rules as
+// the week's badge (points off, then margin, then total points).
+function renderSeasonClosest() {
+  const box = document.getElementById("seasonClosest");
+  if (!box) return;
+  let best = null;
+  const rankOf = (s, g) => {
+    const a = parseInt(s && s.teamA, 10), b = parseInt(s && s.teamB, 10);
+    if (isNaN(a) || isNaN(b)) return null;
+    return [Math.abs(a - g.finalScoreA) + Math.abs(b - g.finalScoreB),
+      Math.abs((a - b) - (g.finalScoreA - g.finalScoreB)),
+      Math.abs((a + b) - (g.finalScoreA + g.finalScoreB)), a, b];
+  };
+  const cmp = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  allWeekRows.forEach(row => {
+    if (!row.is_host) return;
+    const name = SITE.hosts.find(h => hostKey(h) === (row.user_name || "").toLowerCase());
+    if (!name) return;
+    const scores = parseUserPicks(row.picks).scores || {};
+    (weekSchedules[row.week_number] || []).forEach(g => {
+      if (!g.isFinal || g.finalScoreA == null || g.finalScoreB == null) return;
+      const rank = rankOf(scores[g.matchupKey] || scores[g.id] || scores[String(g.id)], g);
+      if (!rank) return;
+      const entry = { name, week: row.week_number, g, rank };
+      if (!best || cmp(rank, best[0].rank) < 0) best = [entry];
+      else if (cmp(rank, best[0].rank) === 0) best.push(entry);
+    });
+  });
+  if (!best) { box.innerHTML = ""; return; }
+  // Scores in the matchup's own away-home order.
+  const order = (g, a, b) => normalizeTeam(g.teamA) === normalizeTeam(g.awayName) ? `${a}-${b}` : `${b}-${a}`;
+  const line = e => `<strong>${escapeHtml(e.name)}</strong>, ${weekName(e.week)}: ${escapeHtml(shortenPickDisplay(e.g.awayName))} @ ${escapeHtml(shortenPickDisplay(e.g.homeName))}, guessed ${order(e.g, e.rank[3], e.rank[4])}, final ${order(e.g, e.g.finalScoreA, e.g.finalScoreB)}`;
+  const off = best[0].rank[0];
+  box.innerHTML = `
+    <div class="season-closest-title">&#127919; Closest Score of the Season <span>${off ? `off by ${off}` : "Nailed it!"}</span></div>
+    ${best.map(e => `<div class="season-closest-line">${line(e)}</div>`).join("")}`;
 }
 
 async function switchWeek(weekNum) {
