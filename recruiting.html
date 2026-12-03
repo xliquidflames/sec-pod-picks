@@ -57,6 +57,25 @@ body { margin: 0; padding: 0.75rem; background: var(--bg-main); color: var(--tex
 .sg-team img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35)); }
 .sg-mark { margin: 0 -0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; border-radius: 8px; background: rgba(251, 191, 36, 0.15); box-shadow: inset 3px 0 0 var(--accent-gold); }
 .sg-source { font-size: 0.75rem; }
+.tr-card { margin-bottom: 1rem; }
+.tr-card h2 { margin: 0 0 0.3rem; color: var(--text-main); font-size: 1rem; font-weight: 900; }
+.tr-list { list-style: none; margin: 0; padding: 0; }
+.tr-head, .tr-row { display: flex; align-items: center; gap: 0.5rem; }
+.tr-head { padding: 0.25rem 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.68rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+.tr-row { width: 100%; padding: 0.35rem 0; border: 0; border-top: 1px solid var(--border-color); background: none; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+.tr-list li:first-child .tr-row { border-top: 0; }
+.tr-row.on { background: rgba(251, 191, 36, 0.15); box-shadow: inset 3px 0 0 var(--accent-gold); }
+.tr-sec { flex: none; width: 1.6rem; color: var(--accent-gold); font-weight: 900; text-align: center; }
+.tr-team { flex: 1; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.tr-team img { flex: none; width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35)); }
+.tr-team > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.tr-team strong { font-size: 0.9rem; }
+.tr-team small .rc-stars { width: auto; letter-spacing: 0; font-size: 0.7rem; }
+.tr-nat, .tr-n, .tr-pts { flex: none; text-align: right; font-size: 0.85rem; }
+.tr-nat { width: 2.4rem; font-weight: 800; }
+.tr-n { width: 3.6rem; color: var(--text-muted); }
+.tr-pts { width: 3rem; color: var(--text-muted); }
+.tr-head .tr-sec { color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -114,7 +133,7 @@ async function loadSigning() {
   }
 }
 
-function renderSigning(box, { recruits, ranks, classYear, updated }) {
+function renderSigning(box, { recruits, ranks, points = {}, classYear, updated }) {
   const q = new URLSearchParams(location.search);
   const mark = q.get("p") || "";
   let team = recruits.some(r => r.team === q.get("team")) ? q.get("team") : "";
@@ -137,6 +156,23 @@ function renderSigning(box, { recruits, ranks, classYear, updated }) {
     .map(([n, c]) => `<span class="rc-count"><span class="rc-stars s${n}">${n}&#9733;</span> ${c}</span>`).join("");
   const teamsWith = [...new Set(recruits.map(r => r.team))]
     .sort((a, b) => (ranks[a] ?? 999) - (ranks[b] ?? 999) || a.localeCompare(b));
+  // All 16 teams, best class first; a team without a ranking goes last.
+  function rankRows() {
+    const all = Object.keys(TEAMS).sort((a, b) => (ranks[a] ?? 999) - (ranks[b] ?? 999) || (points[b] ?? 0) - (points[a] ?? 0) || a.localeCompare(b));
+    return all.map((t, i) => {
+      const mine = recruits.filter(r => r.team === t);
+      const top = [5, 4].map(n => [n, mine.filter(r => r.stars === n).length]).filter(([, c]) => c)
+        .map(([n, c]) => `<span class="rc-stars s${n}">${c}&times;${n}&#9733;</span>`).join(" ");
+      return `
+        <li><button type="button" class="tr-row" data-team="${signEsc(t)}">
+          <span class="tr-sec">${i + 1}</span>
+          <span class="tr-team"><img src="${LOGO(TEAMS[t])}" alt=""><span><strong>${signEsc(t)}</strong>${top ? `<small>${top}</small>` : ""}</span></span>
+          <span class="tr-nat">${ranks[t] ? `#${ranks[t]}` : "&ndash;"}</span>
+          <span class="tr-n">${mine.length}</span>
+          <span class="tr-pts">${points[t] != null ? Number(points[t]).toFixed(1) : "&ndash;"}</span>
+        </button></li>`;
+    }).join("");
+  }
   const asOf = updated ? new Date(updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
   box.innerHTML = `
@@ -144,6 +180,11 @@ function renderSigning(box, { recruits, ranks, classYear, updated }) {
       <h1>${classYear} SEC Signing Class</h1>
       <button type="button" class="sg-share">Share</button>
     </div>
+    <section class="tr-card">
+      <h2>Class Rankings</h2>
+      <div class="tr-head"><span class="tr-sec">SEC</span><span class="tr-team">Team</span><span class="tr-nat">Nat'l</span><span class="tr-n">Total</span><span class="tr-pts">Pts</span></div>
+      <ol class="tr-list">${rankRows()}</ol>
+    </section>
     <select class="sg-filter" aria-label="Team">
       <option value="">All 16 teams</option>
       ${teamsWith.map(t => `<option value="${signEsc(t)}"${t === team ? " selected" : ""}>${signEsc(t)}${ranks[t] ? ` (#${ranks[t]} nationally)` : ""}</option>`).join("")}
@@ -177,6 +218,7 @@ function renderSigning(box, { recruits, ranks, classYear, updated }) {
       b.classList.toggle("active", on);
       b.innerHTML = b.textContent.replace(/ [▴▾]$/, "") + (on ? (desc ? " &#9662;" : " &#9652;") : "");
     });
+    box.querySelectorAll(".tr-row").forEach(b => b.classList.toggle("on", b.dataset.team === team));
     history.replaceState(null, "", link());
     document.title = `${classYear} ${team || "SEC"} Signing Class`;
   };
@@ -187,7 +229,17 @@ function renderSigning(box, { recruits, ranks, classYear, updated }) {
     else { sortBy = b.dataset.sort; desc = false; }
     draw();
   });
-  box.querySelector(".sg-filter").addEventListener("change", e => { team = e.target.value; draw(); });
+  const filter = box.querySelector(".sg-filter");
+  filter.addEventListener("change", e => { team = e.target.value; draw(); });
+  // Tap a team in the rankings to see its class (tap again for everyone).
+  box.querySelector(".tr-list").addEventListener("click", e => {
+    const b = e.target.closest(".tr-row");
+    if (!b) return;
+    team = team === b.dataset.team ? "" : b.dataset.team;
+    filter.value = team;
+    draw();
+    filter.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   box.querySelector(".sg-share").addEventListener("click", async e => {
     const btn = e.currentTarget;
     const url = location.href;
