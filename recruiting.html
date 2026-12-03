@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEC Signing Class</title>
+  <meta name="description" content="Every SEC football commit in one list: stars, position, hometown and school. Sort by stars, team, name or position." />
+  <meta property="og:title" content="SEC Signing Class" />
+  <meta property="og:description" content="Every SEC football commit in one list. Sort by stars, team, name or position." />
+  <meta property="og:image" content="https://a.espncdn.com/i/teamlogos/ncaa_conf/500/8.png" />
+  <meta name="theme-color" content="#fbbf24" />
+  <style>
+:root { --bg-main: #0f172a; --bg-card: #1e293b; --bg-card-alt: #162032; --accent-gold: #fbbf24; --text-main: #f8fafc; --text-muted: #cbd5e1; --border-color: #334155; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0.75rem; background: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+.rc-list { list-style: none; margin: 0; padding: 0; }
+.rc-summary { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0 0.75rem; color: var(--text-muted); font-size: 0.85rem; }
+.rc-count { color: var(--text-main); font-weight: 700; }
+.rc-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border-color); }
+.rc-row:first-child { border-top: 0; }
+.rc-stars { flex: none; width: 4.2rem; color: var(--text-muted); font-size: 0.8rem; letter-spacing: -1px; }
+.rc-stars.s5 { color: #fbbf24; }
+.rc-stars.s4 { color: #fcd34d; }
+.rc-stars.s3 { color: #cbd5e1; }
+.rc-count .rc-stars { width: auto; letter-spacing: 0; }
+.rc-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rc-main strong { font-size: 0.95rem; }
+.rc-main span { color: var(--text-muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-pos { flex: none; min-width: 2.4rem; color: var(--text-main); font-size: 0.8rem; font-weight: 800; text-align: center; }
+.rc-rank { flex: none; min-width: 2.6rem; color: var(--text-muted); font-size: 0.78rem; text-align: right; }
+.ro-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border-color); }
+.ro-sort {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.ro-sort.active { color: var(--accent-gold); }
+.ro-head .rc-pos { text-align: center; }
+.sg-panel { width: 100%; max-width: 640px; margin: 0 auto 1.5rem; padding: 0.9rem 0.8rem 0.5rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.sg-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.6rem; }
+.sg-top h1 { margin: 0; color: var(--accent-gold); font-size: 1.25rem; font-weight: 900; line-height: 1.2; }
+.sg-share { flex: none; padding: 0.35rem 0.85rem; border: 0; border-radius: 999px; background: var(--accent-gold); color: #111; font: inherit; font-size: 0.85rem; font-weight: 900; cursor: pointer; }
+.sg-filter { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card-alt); color: var(--text-main); font: inherit; font-size: 0.9rem; }
+.sg-head { position: sticky; top: 0; z-index: 1; background: var(--bg-card); }
+.sg-h-stars { flex: none; width: 4.2rem; }
+.sg-h-name { flex: 1; }
+.sg-h-team { flex: none; width: 5.2rem; text-align: right !important; }
+.sg-team { flex: none; display: flex; flex-direction: column; align-items: center; width: 5.2rem; color: var(--text-muted); font-size: 0.68rem; text-decoration: none; text-align: center; line-height: 1.15; }
+.sg-team img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35)); }
+.sg-mark { margin: 0 -0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; border-radius: 8px; background: rgba(251, 191, 36, 0.15); box-shadow: inset 3px 0 0 var(--accent-gold); }
+.sg-source { font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <!-- One file on purpose: no site menu, sign-in or links, so it can be
+       shared on its own. -->
+  <main class="sg-panel" id="signing">
+    <p class="rc-note">Loading the SEC class...</p>
+  </main>
+  <script>
+// SEC Signing Class: every SEC commit in one sortable list. Data from the
+// "recruiting" Edge Function ({ all: true }), which reads its own 6-hour
+// cache. The view lives in the link, so a shared link opens the same view:
+//   recruiting.html?team=Georgia&sort=name&p=Mark%20Matthews
+// team: one team; sort: stars, name, pos or team (add &desc=1 to flip);
+// p: a player to mark.
+
+// Standalone: no site menu, sign-in or links. Same Supabase project as the
+// Pick'em; the key is the public one, meant to be in a web page.
+const SUPABASE_KEY = "sb_publishable_DW2n3YQdAW6jEYNTP-Jm4Q_ejgFJ7nd";
+const FUNCTION_URL = "https://kxkctllysuxertyjjppd.supabase.co/functions/v1/recruiting";
+const LOGO = id => `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png`;
+// CollegeFootballData name: ESPN team id (for the logo)
+const TEAMS = { "Alabama": 333, "Arkansas": 8, "Auburn": 2, "Florida": 57, "Georgia": 61, "Kentucky": 96, "LSU": 99,
+  "Ole Miss": 145, "Mississippi State": 344, "Missouri": 142, "Oklahoma": 201, "South Carolina": 2579,
+  "Tennessee": 2633, "Texas": 251, "Texas A&M": 245, "Vanderbilt": 238 };
+
+const SIGN_SORTS = {
+  stars: (a, b) => b.stars - a.stars || b.rating - a.rating,
+  team: (a, b) => a.team.localeCompare(b.team) || SIGN_SORTS.stars(a, b),
+  name: (a, b) => lastName(a.name).localeCompare(lastName(b.name)) || a.name.localeCompare(b.name),
+  pos: (a, b) => a.pos.localeCompare(b.pos) || SIGN_SORTS.stars(a, b)
+};
+const signEsc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// "Mark Matthews Jr." sorts under Matthews.
+function lastName(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(w => !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w));
+  return (parts[parts.length - 1] || "").toLowerCase();
+}
+
+async function loadSigning() {
+  const box = document.getElementById("signing");
+  try {
+    const res = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ all: true })
+    });
+    const data = await res.json();
+    if (!res.ok || !data || !Array.isArray(data.recruits)) throw new Error(data && data.error || "No list");
+    renderSigning(box, data);
+  } catch (e) {
+    console.error("recruiting", e);
+    box.innerHTML = `<p class="rc-note">Couldn't load the list right now.</p>`;
+  }
+}
+
+function renderSigning(box, { recruits, ranks, classYear, updated }) {
+  const q = new URLSearchParams(location.search);
+  const mark = q.get("p") || "";
+  let team = recruits.some(r => r.team === q.get("team")) ? q.get("team") : "";
+  let sortBy = SIGN_SORTS[q.get("sort")] ? q.get("sort") : "stars";
+  let desc = q.get("desc") === "1";
+
+  const stars = n => n ? `<span class="rc-stars s${n}">${"&#9733;".repeat(n)}</span>` : `<span class="rc-stars">NR</span>`;
+  const row = r => {
+    const id = TEAMS[r.team];
+    const from = [r.school, [r.city, r.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+    return `
+      <li class="rc-row${mark && r.name === mark ? " sg-mark" : ""}">
+        ${stars(r.stars)}
+        <span class="rc-main"><strong>${signEsc(r.name)}</strong><span>${signEsc(from)}</span></span>
+        <span class="rc-pos">${signEsc(r.pos)}</span>
+        <span class="sg-team" title="${signEsc(r.team)}">${id ? `<img src="${LOGO(id)}" alt="">` : ""}<span>${signEsc(r.team)}</span></span>
+      </li>`;
+  };
+  const counts = list => [5, 4, 3].map(n => [n, list.filter(r => r.stars === n).length]).filter(([, c]) => c)
+    .map(([n, c]) => `<span class="rc-count"><span class="rc-stars s${n}">${n}&#9733;</span> ${c}</span>`).join("");
+  const teamsWith = [...new Set(recruits.map(r => r.team))]
+    .sort((a, b) => (ranks[a] ?? 999) - (ranks[b] ?? 999) || a.localeCompare(b));
+  const asOf = updated ? new Date(updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+
+  box.innerHTML = `
+    <div class="sg-top">
+      <h1>${classYear} SEC Signing Class</h1>
+      <button type="button" class="sg-share">Share</button>
+    </div>
+    <select class="sg-filter" aria-label="Team">
+      <option value="">All 16 teams</option>
+      ${teamsWith.map(t => `<option value="${signEsc(t)}"${t === team ? " selected" : ""}>${signEsc(t)}${ranks[t] ? ` (#${ranks[t]} nationally)` : ""}</option>`).join("")}
+    </select>
+    <div class="rc-summary sg-summary"></div>
+    <div class="ro-head sg-head">
+      <button type="button" class="ro-sort sg-h-stars" data-sort="stars">Stars</button>
+      <button type="button" class="ro-sort sg-h-name" data-sort="name">Name</button>
+      <button type="button" class="ro-sort rc-pos" data-sort="pos">Pos</button>
+      <button type="button" class="ro-sort sg-h-team" data-sort="team">Team</button>
+    </div>
+    <ul class="rc-list sg-list"></ul>
+    <p class="rc-note sg-source">Commits and signees from CollegeFootballData.com${asOf ? `, updated ${asOf}` : ""}. Refreshed every few hours.</p>`;
+
+  // Keep the view in the address, so Share sends what's on screen.
+  const link = () => {
+    const p = new URLSearchParams();
+    if (team) p.set("team", team);
+    if (sortBy !== "stars") p.set("sort", sortBy);
+    if (desc) p.set("desc", "1");
+    if (mark) p.set("p", mark);
+    return location.pathname + (p.toString() ? `?${p}` : "");
+  };
+  const draw = () => {
+    let list = recruits.filter(r => !team || r.team === team).sort(SIGN_SORTS[sortBy]);
+    if (desc) list.reverse();
+    box.querySelector(".sg-summary").innerHTML = `${list.length} commit${list.length === 1 ? "" : "s"} ${counts(list)}`;
+    box.querySelector(".sg-list").innerHTML = list.map(row).join("") || `<li class="rc-note">No commits yet.</li>`;
+    box.querySelectorAll(".sg-head .ro-sort").forEach(b => {
+      const on = b.dataset.sort === sortBy;
+      b.classList.toggle("active", on);
+      b.innerHTML = b.textContent.replace(/ [▴▾]$/, "") + (on ? (desc ? " &#9662;" : " &#9652;") : "");
+    });
+    history.replaceState(null, "", link());
+    document.title = `${classYear} ${team || "SEC"} Signing Class`;
+  };
+  box.querySelector(".sg-head").addEventListener("click", e => {
+    const b = e.target.closest(".ro-sort");
+    if (!b) return;
+    if (b.dataset.sort === sortBy) desc = !desc;
+    else { sortBy = b.dataset.sort; desc = false; }
+    draw();
+  });
+  box.querySelector(".sg-filter").addEventListener("change", e => { team = e.target.value; draw(); });
+  box.querySelector(".sg-share").addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    const url = location.href;
+    const title = `${classYear} ${team || "SEC"} Signing Class`;
+    try {
+      if (navigator.share) { await navigator.share({ title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      btn.textContent = "Link copied!";
+      setTimeout(() => { btn.textContent = "Share"; }, 2000);
+    } catch (_) { /* closed the share sheet */ }
+  });
+  draw();
+  const hit = box.querySelector(".sg-mark");
+  if (hit) hit.scrollIntoView({ block: "center" });
+}
+
+loadSigning();
+  </script>
+</body>
+</html>
