@@ -133,7 +133,7 @@ async function loadSigning() {
   }
 }
 
-function renderSigning(box, { recruits, ranks, points = {}, classYear, updated }) {
+function renderSigning(box, { recruits, ranks, points = {}, estimated, classYear, updated }) {
   const q = new URLSearchParams(location.search);
   const mark = q.get("p") || "";
   let team = recruits.some(r => r.team === q.get("team")) ? q.get("team") : "";
@@ -169,7 +169,7 @@ function renderSigning(box, { recruits, ranks, points = {}, classYear, updated }
           <span class="tr-team"><img src="${LOGO(TEAMS[t])}" alt=""><span><strong>${signEsc(t)}</strong>${top ? `<small>${top}</small>` : ""}</span></span>
           <span class="tr-nat">${ranks[t] ? `#${ranks[t]}` : "&ndash;"}</span>
           <span class="tr-n">${mine.length}</span>
-          <span class="tr-pts">${points[t] != null ? Number(points[t]).toFixed(1) : "&ndash;"}</span>
+          ${estimated ? "" : `<span class="tr-pts">${points[t] != null ? Number(points[t]).toFixed(1) : "&ndash;"}</span>`}
         </button></li>`;
     }).join("");
   }
@@ -182,8 +182,9 @@ function renderSigning(box, { recruits, ranks, points = {}, classYear, updated }
     </div>
     <section class="tr-card">
       <h2>Class Rankings</h2>
-      <div class="tr-head"><span class="tr-sec">SEC</span><span class="tr-team">Team</span><span class="tr-nat">Nat'l</span><span class="tr-n">Total</span><span class="tr-pts">Pts</span></div>
+      <div class="tr-head"><span class="tr-sec">SEC</span><span class="tr-team">Team</span><span class="tr-nat">Nat'l</span><span class="tr-n">Total</span>${estimated ? "" : `<span class="tr-pts">Pts</span>`}</div>
       <ol class="tr-list">${rankRows()}</ol>
+      ${estimated ? `<p class="rc-note sg-source">Official team rankings aren't out from CollegeFootballData.com yet, so these rank every FBS class from its commits' ratings with 247Sports' team formula. They may differ a little from ESPN's or 247's.</p>` : ""}
     </section>
     <select class="sg-filter" aria-label="Team">
       <option value="">All 16 teams</option>
