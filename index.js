@@ -592,7 +592,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   const byeTeams = getSecByeTeams(games);
   const byeBox = document.getElementById("byeBox");
   if (byeBox) {
-    if (games.length > 0 && byeTeams.length > 0 && !isTakeWeek(activeWeek)) {
+    if (games.length > 0 && byeTeams.length > 0 && activeWeek < RW) {
       byeBox.innerHTML = `
         <span class="bye-label">On A Bye:<small>Tap for schedule</small></span>
         <span class="bye-logos">${byeTeams.map(t => teamLogoHtml(t.name, t.logo, true, scheduleAttrs(t.id, t.name, t.logo))).join("")}</span>
