@@ -6096,3 +6096,12 @@ button.tourney-banner {
 @keyframes nfl-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .live-matchup .final-score { font-size: 2.3rem; }
 
+
+/* The week's records on the game cards' section: a header, then a square
+   tile per host and the Cousins. */
+.week-records-title { margin: 0.2rem 0 0.45rem; color: var(--text-main); font-size: 0.8rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.week-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.55rem; margin-bottom: 1rem; }
+.week-records .week-record { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; aspect-ratio: 1; min-width: 0; padding: 0.4rem 0.2rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card-alt); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.3); }
+.week-records .week-record-name { max-width: 100%; overflow: hidden; color: var(--text-muted); font-size: 0.82rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.week-records .week-record .host-header-score { color: var(--accent-gold); font-size: 1.7rem; font-weight: 900; line-height: 1; }
+.week-records .week-record .host-header-score.long { font-size: 1.3rem; }

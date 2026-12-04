@@ -484,8 +484,9 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   const consensus = gradeCousinsConsensus(cousinRows, games);
 
   const header = (id, label, rec) => {
-    document.getElementById(id).innerHTML = `${label} <span class="host-header-score">${rec.correct}-${rec.incorrect}</span>`;
+    document.getElementById(id).innerHTML = `<span class="week-record-name">${label}</span><span class="host-header-score${`${rec.correct}-${rec.incorrect}`.length > 4 ? " long" : ""}">${rec.correct}-${rec.incorrect}</span>`;
   };
+  setText("weekRecordsTitle", `${weekName(activeWeek)} Totals`);
   SITE.hosts.forEach((name, i) => header(`thHost${i}`, name, hosts[i].record));
   // Seasons before the site: the column is that week's guest.
   const guests = GUEST_SEASON ? [...new Set(cousinRows.map(r => r.user_name))] : [];
