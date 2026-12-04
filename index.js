@@ -503,6 +503,11 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
     // matchup's own away-home order, like the live score.
     const teamAIsAway = normalizeTeam(g.teamA) === normalizeTeam(g.awayName);
     const closest = closestOfWeek.key === g.matchupKey ? closestOfWeek.hosts : new Map();
+    // The picked team's logo, so the picks read at a glance.
+    const pickLogo = pick => {
+      const logo = g.teamLogos && g.teamLogos[normalizeTeam(pick)];
+      return logo ? `<img class="gc-pick-logo" src="${escapeHtml(logo)}" alt="" data-fixed-size>` : "";
+    };
     const hostPick = ({ picks, scores }, i) => {
       const pick = getMatchedUserPick(picks, g) || "-";
       const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
@@ -515,6 +520,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
       <div class="gc-pick ${isTriple ? "triple-perfect-cell" : ""}">
         <span class="triple-perfect-content">
           <span class="gc-host">${SITE.hosts[i]}${isLock ? ' <span class="lock-badge gc-lock">LOCK</span>' : ""}</span>
+          ${pickLogo(pick)}
           <span class="gc-team ${pickClass}">${shortenPickDisplay(pick)}</span>
           ${scoreText ? `<span class="gc-score">${scoreText}</span>` : ""}
           ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>'
@@ -572,8 +578,11 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
         </div>
         ${info ? `<div class="gc-info">${info}</div>` : ""}
       </div>
-      <div class="gc-picks" style="grid-template-columns: repeat(${SITE.hosts.length}, minmax(0, 1fr));">${hosts.map(hostPick).join("")}</div>
-      <div class="gc-cousins"><span class="gc-cousins-label">${cousinsLabel}</span>${cousins}</div>
+      <div class="gc-pickzone">
+        <div class="gc-pickzone-label">The Picks</div>
+        <div class="gc-picks" style="grid-template-columns: repeat(${SITE.hosts.length}, minmax(0, 1fr));">${hosts.map(hostPick).join("")}</div>
+        <div class="gc-cousins"><span class="gc-cousins-label">${cousinsLabel}</span>${cousins}</div>
+      </div>
       ${g.eventId ? `<div class="gc-foot">${detailsLink(g)}</div>` : ""}
     `;
     hostBody.appendChild(card);
