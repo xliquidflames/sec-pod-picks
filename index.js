@@ -435,7 +435,6 @@ async function switchWeek(weekNum) {
   // The SEC Championship: one game, so no rankings or byes, just the game.
   const solo = isTakeWeek(weekNum);
   document.getElementById("weekHostTitle").closest(".card").classList.toggle("solo-week", solo);
-  document.getElementById("weekGamesTitle").textContent = solo ? "SEC Championship Game" : `${weekName(weekNum)} Games`;
   document.getElementById("weekCousinsTitle").textContent = `The ${possessive(SITE.players.many)} ${weekName(weekNum)} Picks`;
 
   updateSubmitButton(weekNum, "makepicks.html");
