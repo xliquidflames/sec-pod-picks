@@ -30,6 +30,9 @@ const SITE_VERSION = "172";
   // Written straight into the page while it's still loading, so everything
   // runs in order before the rest of the page, as plain tags would.
   document.write(`<link rel="stylesheet" href="${tag("styles.css")}">`);
+  // The browser tab and bookmark icon, and the icon a phone uses when the
+  // site is added to its home screen (square versions of logo.png).
+  document.write(`<link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">`);
   ["config.js", "common.js", ...extras].forEach(file => {
     document.write(`<script src="${tag(file)}"><\/script>`);
   });

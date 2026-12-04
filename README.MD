@@ -115,7 +115,7 @@ Nearly everything specific to a show lives in **`config.js`**. Open it on GitHub
 | Setting | What it is |
 |---|---|
 | `name` | The podcast's name, used in page titles. |
-| `logo` | The logo file, also the browser tab icon. Replace `logo.png` with your own, keeping the name, or point this at a new file. |
+| `logo` | The logo file. Replace `logo.png` with your own, keeping the name, or point this at a new file. Also replace `icon.png` (192×192) and `apple-touch-icon.png` (180×180), the square tab and home-screen icons. |
 | `headline` | The line under the logo on the main page. |
 | `website`, `discord`, `contact` | Footer links and the "reach out to…" line. `contact` can include simple HTML. |
 | `accountHelp` | Who players message on Discord when they can't sign in or someone has their name. |

@@ -6,7 +6,8 @@ const SITE = {
   // The podcast's name, shown in page titles and the logo's alt text.
   name: "That SEC Podcast",
 
-  // Logo image (also the browser tab icon) and the line under it.
+  // Logo image and the line under it. The browser tab and home-screen
+  // icons are icon.png and apple-touch-icon.png, square copies of it.
   // {season} becomes the football season's year on its own.
   logo: "logo.png",
   headline: "{season} Pick'em Headquarters",

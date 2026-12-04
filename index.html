@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" class="page-index">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-site-text="{name} Pick'em Headquarters">That SEC Podcast Pick'em Headquarters</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- styles.css, config.js, common.js, schedule-graphic.js, sec.js: see load.js -->
+  <script src="load.js" data-load="schedule-graphic.js sec.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <div class="container" id="pageTop">
+
+    <header>
+      <div class="logo-container">
+        <img src="logo.png" alt="That SEC Podcast" class="main-logo" data-site-attr="src:{logo}; alt:{name}" />
+      </div>
+      <div class="main-title-badge" data-site-text="{headline}">2026 Pick'em Headquarters</div>
+    </header>
+
+    <div class="card season-standings-card">
+      <div class="section-title-bar">
+        <h2 class="section-title"><!-- Tap the year to see another season (common.js, setupSeasonPick). -->
+          <span class="season-pick"><span id="seasonPickYear"></span><span class="season-pick-arrow">&#9662;</span><select id="seasonPick" aria-label="Season"></select></span> Season Standings</h2>
+      </div>
+      <div class="past-season-note" id="pastSeasonNote"></div>
+
+      <span style="font-size: 0.75rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.4rem;">
+        Hosts
+      </span>
+      <!-- One card per host from config.js, then the players' consensus. -->
+      <div class="host-season-strip" id="hostSeasonStrip"></div>
+      <!-- The hosts' closest predicted score this season (index.js). -->
+      <div class="season-closest" id="seasonClosest"></div>
+
+      <div id="top5Section" style="margin-top: 0.8rem;">
+        <span style="font-size: 0.75rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.4rem;" data-site-text="{many}' Leaderboard">
+          Cousins' Leaderboard
+        </span>
+        <div id="top5CousinsList">
+          <div class="top3-pending">Pending Week 1 Results</div>
+        </div>
+
+        <button type="button" class="tiebreakers-toggle" onclick="toggleTieBreakers()">
+          <span>Logic</span>
+          <span id="tiebreakerArrow">&#9662;</span>
+        </button>
+        <div id="tiebreakersInfo" class="tiebreakers-box">
+          <div><strong>How the Podium Works:</strong></div>
+          <div style="margin-top: 0.3rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+            <span data-site-text="{many}">Cousins</span> are ranked purely by their individual correct and incorrect picks added up for the season. The <span data-site-text="{manyLower}">cousins</span> with the most correct picks are first, fewest losses breaking that. Anyone sharing the exact same record shares the spot, shown as a tie. You can tap the row to open it and see every name. Ties aren't something this tries to break, especially early in a season.
+          </div>
+
+          <div style="margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+            <strong style="color: var(--text-main);">Why doesn't everyone's win total match the number of games played?</strong> They haven't played every week. We don't force you to have played every week to have a record at all but we can't have someone riding a single undefeated week to the end of the season. For example, someone who only picked one week and is 16-0 at the end of the season has 100% accuracy. But someone who is 183-10 has more correct picks. So we are keeping it purely about the total correct picks, not accuracy.
+          </div>
+
+          <div style="margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+            <strong style="color: var(--text-main);" data-site-text="What's up with the {many} card next to {lastHost}?">What's up with the Cousins card next to Steven?</strong> It's a season long record for the group's own consensus pick, not a real competitor like <span data-site-text="{hostList}">Mike, Shane, or Steven</span>. Every week, the code tallies all the <span data-site-text="{manyLower}">cousins</span>' picks and takes whichever team got the most votes. That becomes the <span data-site-text="{many}">Cousins</span> column you see on the Week Info Hub. For example, if 87% of <span data-site-text="{manyLower}">cousins</span> picked Missouri to win their game, Missouri gets recorded as that week's community pick. This card is those community picks added up, correct and incorrect, across the whole season. It's just a fun look at what the wisdom of the crowd would have scored if it were one player.
+          </div>
+
+          <div id="tiebreakerDecisionLog" class="tiebreaker-decision-log" style="display: none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Your Season: the signed-in player's Path to First, weekly records
+         and champion weeks (renderYourSeason). Hidden until there's some. -->
+    <div class="card" id="yourSeasonCard" style="display: none;">
+      <div class="section-title-bar">
+        <h2 class="section-title your-season-title" id="yourSeasonTitle">Your Season</h2>
+      </div>
+      <div id="yourSeasonBody"></div>
+    </div>
+
+    <!-- Your Team: the signed-in player's favorite, filled by renderMyTeam. -->
+    <div class="card" id="myTeamSection" style="display: none;">
+      <div class="section-title-bar">
+        <h2 class="section-title">Your Team</h2>
+      </div>
+      <div id="myTeamBox" class="my-team-card"></div>
+    </div>
+
+    <!-- Season-long fan stats, from each player's favorite team. -->
+    <div class="card elevated-card">
+      <div class="section-title-bar">
+        <h2 class="section-title" id="fanShowdownTitle">Fanbase Showdown</h2>
+      </div>
+      <div id="seasonFanStats" class="fan-stats"></div>
+    </div>
+
+    <!-- Rankings: the committee's Top 25, the polls, the SEC standings (sec.js). -->
+    <div class="card elevated-card" id="rankingsCard">
+      <div class="section-title-bar">
+        <h2 class="section-title">Rankings</h2>
+      </div>
+      <div class="rank-tabs">
+        <button type="button" class="btn-ctrl rank-tab" data-tab="cfp" onclick="showRankTab('cfp')">Playoffs</button>
+        <!-- Hidden once the Playoff starts (index.js), when Playoffs shows the real bracket. -->
+        <button type="button" class="btn-ctrl rank-tab" data-tab="bracket" onclick="showRankTab('bracket')">Bracket</button>
+        <button type="button" class="btn-ctrl rank-tab" data-tab="top25" onclick="showRankTab('top25')">Top 25</button>
+        <button type="button" class="btn-ctrl rank-tab" data-tab="sec" onclick="showRankTab('sec')">SEC</button>
+      </div>
+      <div id="rankingsPanel" class="rankings-panel" style="display: none;"></div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="week-selector-bar">
+      <button type="button" class="btn-step" onclick="changeWeekOffset(-1)">&larr; Prev</button>
+      <select id="mainWeekSelect" class="week-dropdown" onchange="switchWeek(parseInt(this.value, 10))">
+        <!-- Filled from sec.js: Weeks 1-13, then the SEC Championship and the postseason. -->
+      </select>
+      <button type="button" class="btn-step" onclick="changeWeekOffset(1)">Next &rarr;</button>
+    </div>
+
+    <a href="makepicks.html" class="btn-cta" id="ctaBtn">
+      <span>Submit Week 1 Picks &rarr;</span>
+    </a>
+
+    <div id="weekContent">
+      <div class="card elevated-card">
+        <h2 class="section-title" id="weekHostTitle">Week 1 Info Hub</h2>
+        <div class="hub-action-row hub-split" style="margin-top: 0.4rem;">
+          <div class="hub-group">
+            <button type="button" class="btn-ctrl" onclick="toggleAllInlineDetails(true)">Expand All</button>
+            <button type="button" class="btn-ctrl" onclick="toggleAllInlineDetails(false)">Collapse All</button>
+          </div>
+        </div>
+        <!-- One card per game: the score up top, each host's pick under it,
+             then how the Cousins split (index.js, renderHostGrid). -->
+        <div id="hostGridWrapper" style="margin-top: 0.4rem;">
+          <!-- Each host's record for the week, then the Cousins' (index.js). -->
+          <div class="week-records-title" id="weekRecordsTitle"></div>
+          <div class="week-records" id="weekRecords"></div>
+          <div class="game-cards" id="hostGridBody">
+            <p class="game-cards-note">Loading picks...</p>
+          </div>
+        </div>
+        <div id="byeBox" class="bye-box"></div>
+      </div>
+
+      <div class="card elevated-card">
+        <div class="section-title-bar">
+          <h2 class="section-title" id="weekCousinsTitle">The Cousins' Week 1 Picks</h2>
+          <span class="entry-pill" id="entryPill">0 Entries</span>
+        </div>
+
+        <!-- This week's cards, filled by renderWeekCards. -->
+        <div id="weekFanStats" class="fan-stats"></div>
+
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <div style="display: flex; gap: 0.4rem;" id="cousinViewControls">
+            <button type="button" class="btn-ctrl" onclick="toggleAllCards(true)">Expand All</button>
+            <button type="button" class="btn-ctrl" onclick="toggleAllCards(false)">Collapse All</button>
+            <button type="button" class="btn-ctrl" onclick="togglePicksView()">Per Team</button>
+          </div>
+          <div style="display: none; gap: 0.4rem;" id="teamViewControls">
+            <button type="button" class="btn-ctrl" onclick="toggleAllPerTeamCards(true)">Expand All</button>
+            <button type="button" class="btn-ctrl" onclick="toggleAllPerTeamCards(false)">Collapse All</button>
+            <button type="button" class="btn-ctrl" onclick="togglePicksView()" data-site-text="Per {one}">Per Cousin</button>
+          </div>
+          <a href="#pageBottom" class="btn-ctrl">&darr; To Bottom</a>
+        </div>
+
+        <div id="cousinSearchWrapper" style="margin-bottom: 0.75rem;">
+          <div class="search-row">
+            <input type="text" id="cousinSearchInput" class="cousin-search-input" placeholder="Find a name" oninput="filterCousinCards()" />
+          </div>
+        </div>
+
+        <div id="cousinsList">
+          <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 1.5rem 0;">Loading community picks...</div>
+        </div>
+
+        <div id="perTeamList" style="display: none;"></div>
+      </div>
+    </div>
+
+    <div id="infoOverlay" class="team-sched-overlay" onclick="if (event.target === this) closeInfoModal()">
+      <div class="team-sched-modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+        <div class="team-sched-header">
+          <div class="team-sched-title" id="infoTitle"></div>
+          <button type="button" class="team-sched-close" onclick="closeInfoModal()" aria-label="Close">&times;</button>
+        </div>
+        <div class="team-sched-body" id="infoBody"></div>
+      </div>
+    </div>
+
+    <div id="teamSchedOverlay" class="team-sched-overlay" onclick="if (event.target === this) closeTeamSchedule()">
+      <div class="team-sched-modal" role="dialog" aria-modal="true" aria-labelledby="teamSchedTitle">
+        <div class="team-sched-header">
+          <img id="teamSchedLogo" src="" alt="" style="display:none;" />
+          <div class="team-sched-title" id="teamSchedTitle"></div>
+          <button type="button" class="team-sched-close" onclick="closeTeamSchedule()" aria-label="Close">&times;</button>
+        </div>
+        <div class="team-sched-body" id="teamSchedBody"></div>
+      </div>
+    </div>
+
+    <a href="nflindex.html" class="btn-float-sport">NFL</a>
+
+    <footer class="site-footer" id="pageBottom">
+      <div class="footer-container">
+        <p class="disclaimer">
+          Data is sourced directly from ESPN. Any discrepancies, delays, or stat corrections reflect upstream data from ESPN and will update automatically once ESPN publishes their official updates.
+        </p>
+
+
+        <div class="contact-box footer-contact" data-contact-box="Questions, issues, comments? Contact {accountHelp}:"></div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>siteScript("index.js");</script>
+</body>
+</html>
+
