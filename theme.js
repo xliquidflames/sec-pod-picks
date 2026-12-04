@@ -9,6 +9,8 @@
 // on them. Main site team pages keep their own team's colors.
 (function () {
   const KEY = "siteTheme";
+  // Bump when palette() changes, so devices rebuild their saved colors.
+  const PALETTE_VERSION = 2;
   const page = location.pathname.split("/").pop() || "index.html";
   const sport = /^nfl/i.test(page) ? "nfl" : /^hoops/i.test(page) ? "hoops" : "cfb";
   const ESPN = {
@@ -37,16 +39,40 @@
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const colorful = h => { const c = rgb(h); return Math.max(...c) - Math.min(...c) > 40; };
 
-  // A dark page tinted with the team's main color, and its brightest
-  // readable color for headings, links and buttons (dark text goes on it).
+  // Hue and saturation of a color, to build darker shades of it.
+  function hs(h) {
+    const [r, g, b] = rgb(h).map(v => v / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const l = (max + min) / 2;
+    const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    const hue = !d ? 0 : max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return [(hue + 360) % 360, sat];
+  }
+  const shade = (h, s, l) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return hex([f(0) * 255, f(8) * 255, f(4) * 255]);
+  };
+
+  // The page in dark shades of the team's color, and a bright team color
+  // for headings, links and buttons (dark text goes on it). A dark main
+  // color (navy, purple, crimson) tints the page; a bright one (orange,
+  // gold) becomes the accent on charcoal; black, white or gray leaves the
+  // second color to do the work.
   function palette(c1, c2) {
-    const tint = colorful(c1) ? c1 : colorful(c2) ? c2 : c1;
-    const bg = mix(tint, "#0a0a0a", 0.18);
-    const card = mix(tint, "#161616", 0.26);
-    const accent = [c2, c1].find(c => contrast(c, card) >= 3.5 && lum(c) >= 0.18) || "#ffffff";
+    let tint, s, accentFrom;
+    if (colorful(c1) && lum(c1) < 0.2) { tint = c1; accentFrom = c2; }
+    else if (colorful(c1)) { tint = c1; s = 0.12; accentFrom = c1; }
+    else { tint = colorful(c2) ? c2 : c1; s = 0.1; accentFrom = c2; }
+    const [h, sRaw] = hs(tint);
+    if (s === undefined) s = Math.min(sRaw, 0.85);
+    const bg = shade(h, s, 0.15), card = shade(h, s, 0.24);
+    const readable = c => c && contrast(c, card) >= 3.5 && lum(c) >= 0.18;
+    const accent = [accentFrom, colorful(accentFrom) ? mix(accentFrom, "#ffffff", 0.6) : null, c1]
+      .find(readable) || "#ffffff";
     return {
-      "--bg-main": bg, "--bg-card": card, "--bg-card-alt": mix(tint, "#101010", 0.22),
-      "--bg-card-inner": mix(tint, "#101010", 0.22), "--border-color": mix(tint, "#3a3a3a", 0.35),
+      "--bg-main": bg, "--bg-card": card, "--bg-card-alt": shade(h, s, 0.2),
+      "--bg-card-inner": shade(h, s, 0.2), "--border-color": shade(h, s * 0.7, 0.38),
       "--accent-gold": accent, "--accent-gold-hover": mix(accent, "#ffffff", 0.85),
       "--accent-light": mix(accent, "#ffffff", 0.75), "--accent-light-hover": mix(accent, "#ffffff", 0.6), "--bar-bg": bg + "f5"
     };
@@ -95,17 +121,18 @@
   // favorite teams. Fetches team colors only when a team changed.
   async function sync(mode, favorites) {
     const saved = read();
-    const next = { mode: mode || null, teams: {}, palettes: {} };
+    const next = { mode: mode || null, v: PALETTE_VERSION, teams: {}, palettes: {} };
+    const fresh = saved.v === PALETTE_VERSION;
     if (mode === "team") {
       await Promise.all(Object.keys(ESPN).map(async key => {
         const id = favorites && favorites[key] && favorites[key].id;
         if (!id) return;
         next.teams[key] = id;
-        next.palettes[key] = saved.teams && saved.teams[key] === id && saved.palettes && saved.palettes[key]
+        next.palettes[key] = fresh && saved.teams && saved.teams[key] === id && saved.palettes && saved.palettes[key]
           ? saved.palettes[key] : await teamPalette(key, id);
       }));
     }
-    const changed = JSON.stringify(next) !== JSON.stringify({ mode: saved.mode || null, teams: saved.teams || {}, palettes: saved.palettes || {} });
+    const changed = JSON.stringify(next) !== JSON.stringify({ mode: saved.mode || null, v: saved.v, teams: saved.teams || {}, palettes: saved.palettes || {} });
     write(next);
     if (changed) apply();
   }
