@@ -121,6 +121,7 @@ async function saveFavorite(sportKey, team) {
   renderAccountBar();
   const label = SPORTS.find(s => s.key === sportKey).label;
   setStatus("var(--success)", team ? `${team.name} saved for ${label}.` : `${label} team cleared.`);
+  if (siteColors === "team") siteTheme.sync("team", favorites);
 }
 
 // ---- Email reminders ----
@@ -362,6 +363,47 @@ async function saveHomeSport(key) {
   status.textContent = `Saved. Links to the site will open on ${HOME_SPORTS.find(s => s[0] === key)[1]}.`;
 }
 
+// ---- Site colors ----
+// Standard (navy and gold), Dark, or the favorite team's colors on each
+// sport's pages (theme.js). Saved to the account (theme.sql).
+const THEMES = [
+  [null, "Standard", "Navy and gold"],
+  ["dark", "Dark", "Black and gray, with gold"],
+  ["team", "My team's colors", "Each sport's pages in your favorite team's colors. The main site uses your college football team."]
+];
+let siteColors = null;
+
+function renderThemePick() {
+  document.getElementById("themePick").innerHTML = THEMES.map(([key, label, note]) => `
+    <label class="email-opt">
+      <input type="radio" name="siteColors" ${siteColors === key ? "checked" : ""} onchange="saveTheme(${key ? `'${key}'` : "null"})">
+      <span>${label} <small class="theme-note">${note}</small></span>
+    </label>`).join("");
+}
+
+async function saveTheme(key) {
+  const status = document.getElementById("themeStatus");
+  if (key === "team" && !Object.keys(favorites).length) {
+    status.style.color = "var(--danger)";
+    status.textContent = "Pick a favorite team above first.";
+    renderThemePick();
+    return;
+  }
+  status.style.color = "var(--text-muted)";
+  status.textContent = "Saving...";
+  const { error } = await supabaseClient.rpc("set_theme", { p_theme: key });
+  if (error) {
+    status.style.color = "var(--danger)";
+    status.textContent = `Couldn't save that: ${error.message}`;
+    renderThemePick();
+    return;
+  }
+  siteColors = key;
+  await siteTheme.sync(key, favorites);
+  status.style.color = "var(--success)";
+  status.textContent = "Saved.";
+}
+
 // ---- Sample email ----
 // The test version of the 7 AM email, sent to this player only, once a day
 // (the "daily-reminders" function).
@@ -466,4 +508,6 @@ const welcomeNext = params.has("welcome") && /^(\/[\w-]+\/)?[\w-]+\.html(\?[\w=&
   loadTrophies();
   homeSport = account.defaultSport || "cfb";
   renderHomeSport();
+  siteColors = account.theme || null;
+  renderThemePick();
 })();

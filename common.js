@@ -498,8 +498,10 @@ async function currentAccount() {
   try {
     const { data } = await supabaseClient.auth.getSession();
     const user = data && data.session && data.session.user;
-    if (!user) return null;
-    const { data: profile } = await supabaseClient.from("profiles").select("*").eq("user_id", user.id).maybeSingle();
+    if (!user) { siteTheme.sync(null); return null; }
+    const { data: profile, error: profileError } = await supabaseClient.from("profiles").select("*").eq("user_id", user.id).maybeSingle();
+    // The account's site colors (theme.js), kept on this device for next time.
+    if (!profileError) siteTheme.sync(profile && profile.theme, profile && profile.favorites);
     if (!profile) {
       // Hosts and admins get their name set up for them (host-admin.sql);
       // everyone else gets null and chooses one on the sign-in page.
@@ -518,7 +520,7 @@ async function currentAccount() {
       if (profile && profile.default_sport) localStorage.setItem("defaultSport", profile.default_sport);
       else localStorage.removeItem("defaultSport");
     } catch (_) {}
-    return { user, name: profile ? profile.display_name : null, favorites: (profile && profile.favorites) || {}, defaultSport: (profile && profile.default_sport) || null };
+    return { user, name: profile ? profile.display_name : null, favorites: (profile && profile.favorites) || {}, defaultSport: (profile && profile.default_sport) || null, theme: (profile && profile.theme) || null };
   } catch (err) {
     console.error("Account check failed:", err);
     return null;
@@ -538,6 +540,7 @@ async function requireAccount() {
 
 async function signOut(next) {
   await supabaseClient.auth.signOut();
+  siteTheme.sync(null);
   location.href = next || "index.html";
 }
 

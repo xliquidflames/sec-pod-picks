@@ -7,6 +7,8 @@
   --bg-card-inner: #162032;
   --accent-gold: #fbbf24;
   --accent-gold-hover: #f59e0b;
+  --accent-light: #fcd34d;
+  --accent-light-hover: #fde68a;
   --text-main: #f8fafc;
   --text-muted: #f8fafc;
   --border-color: #334155;
@@ -79,7 +81,7 @@ header {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent-gold) 100%);
   color: #0f172a;
   font-size: 1.05rem;
   font-weight: 900;
@@ -90,13 +92,13 @@ header {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   border: 1px solid #fde68a;
-  box-shadow: 0 4px 0 #b45309, 0 8px 20px rgba(251, 191, 36, 0.3);
+  box-shadow: 0 4px 0 #b45309, 0 8px 20px rgba(251, 191, 36, 0.3); box-shadow: 0 4px 0 #b45309, 0 8px 20px color-mix(in srgb, var(--accent-gold) 30%, transparent);
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   margin-bottom: 1.5rem;
 }
 
 .btn-cta:hover {
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+  background: linear-gradient(180deg, var(--accent-light-hover) 0%, var(--accent-gold-hover) 100%);
 }
 
 .card {
@@ -272,7 +274,7 @@ header {
   width: 85%;
   opacity: 0.85;
   border-radius: 999px;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.45); box-shadow: 0 0 8px color-mix(in srgb, var(--accent-gold) 45%, transparent);
 }
 
 .week-selector-bar {
@@ -348,7 +350,7 @@ header {
 
 .host-header-toggle:hover .host-toggle-badge {
   border-color: var(--accent-gold);
-  background: #1e293b;
+  background: var(--bg-card);
 }
 
 .host-header-score {
@@ -515,7 +517,7 @@ header {
   padding: 1px 3px;
   border-radius: 4px;
   background: rgba(10, 17, 32, 0.88);
-  border: 1px solid rgba(251, 191, 36, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.55); border: 1px solid color-mix(in srgb, var(--accent-gold) 55%, transparent);
   color: var(--accent-gold);
   font-size: 0.55rem;
   font-weight: 800;
@@ -707,7 +709,7 @@ h1 {
 }
 
 .btn-modal-primary {
-  background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent-gold) 100%);
   color: #0f172a;
   font-weight: 900;
   padding: 0.75rem;
@@ -774,7 +776,7 @@ input[type="password"].form-field {
 
 .game-card.is-locked {
   border: 1.5px solid var(--accent-gold);
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.2);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.2); box-shadow: 0 0 12px color-mix(in srgb, var(--accent-gold) 20%, transparent);
 }
 
 .game-final-message {
@@ -993,7 +995,7 @@ input[type="password"].form-field {
 
 .btn-submit {
   width: 100%;
-  background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent-gold) 100%);
   color: #0a1120;
   font-size: 1.1rem;
   font-weight: 900;
@@ -1273,7 +1275,7 @@ input[type="password"].form-field {
 }
 
 .team-sched-row.current-week {
-  background: rgba(251, 191, 36, 0.14);
+  background: rgba(251, 191, 36, 0.14); background: color-mix(in srgb, var(--accent-gold) 14%, transparent);
   border-left: 3px solid var(--accent-gold);
   margin: 0 -1rem;
   padding-left: calc(1rem - 3px);
@@ -1365,7 +1367,7 @@ input[type="password"].form-field {
 
 .triple-perfect-cell {
   position: relative;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.3), rgba(30, 41, 59, 0.9)) !important;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.3), rgba(30, 41, 59, 0.9)) !important; background: linear-gradient(135deg, color-mix(in srgb, var(--accent-gold) 30%, transparent), rgba(30, 41, 59, 0.9)) !important;
   border: 3px solid var(--accent-gold) !important;
 }
 
@@ -1373,8 +1375,8 @@ input[type="password"].form-field {
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(251, 191, 36, 0.55);
-  box-shadow: 0 0 18px 6px rgba(251, 191, 36, 0.8);
+  background: rgba(251, 191, 36, 0.55); background: color-mix(in srgb, var(--accent-gold) 55%, transparent);
+  box-shadow: 0 0 18px 6px rgba(251, 191, 36, 0.8); box-shadow: 0 0 18px 6px color-mix(in srgb, var(--accent-gold) 80%, transparent);
   opacity: 0;
   animation: triple-perfect-glow 1.8s ease-in-out infinite;
   pointer-events: none;
@@ -1479,13 +1481,13 @@ input[type="password"].form-field {
   font-size: 0.62rem;
   font-weight: 900;
   color: #0f172a;
-  background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent-gold) 100%);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
   margin-left: 0.45rem;
   border: 1px solid #fde68a;
   vertical-align: middle;
-  box-shadow: 0 1px 4px rgba(251, 191, 36, 0.3);
+  box-shadow: 0 1px 4px rgba(251, 191, 36, 0.3); box-shadow: 0 1px 4px color-mix(in srgb, var(--accent-gold) 30%, transparent);
 }
 
 .lotw-check {
@@ -1509,10 +1511,10 @@ input[type="password"].form-field {
 }
 
 .rank-gold {
-  background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%) !important;
+  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent-gold) 100%) !important;
   color: #0f172a !important;
   font-weight: 900 !important;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55); box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 55%, transparent);
   border: 1px solid #fde68a;
 }
 
@@ -2359,7 +2361,7 @@ input[type="password"].form-field {
 
 .mini-sched-row.now {
   padding-left: 4px;
-  background: rgba(251, 191, 36, 0.12);
+  background: rgba(251, 191, 36, 0.12); background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
   box-shadow: inset 3px 0 var(--accent-gold);
 }
 
@@ -4090,7 +4092,7 @@ img.logo-tile {
 }
 
 .tg-game.has-sec {
-  border-color: rgba(251, 191, 36, 0.45);
+  border-color: rgba(251, 191, 36, 0.45); border-color: color-mix(in srgb, var(--accent-gold) 45%, transparent);
 }
 
 .tg-game.live {
@@ -4320,7 +4322,7 @@ button.tourney-banner {
 }
 .hoops-game.live-game-row {
   border: 2px solid var(--accent-gold);
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); box-shadow: 0 0 12px color-mix(in srgb, var(--accent-gold) 35%, transparent);
   opacity: 1;
 }
 .hoops-empty {
@@ -4340,7 +4342,7 @@ button.tourney-banner {
   margin: -0.15rem 0 0.45rem;
   padding: 0.5rem 0.6rem;
   border-radius: 4px;
-  background: rgba(251, 191, 36, 0.08);
+  background: rgba(251, 191, 36, 0.08); background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
   color: var(--text-main);
   font-size: 0.85rem;
   line-height: 1.4;
@@ -4400,7 +4402,7 @@ button.tourney-banner {
   margin-left: 0.3rem;
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(251, 191, 36, 0.15); background: color-mix(in srgb, var(--accent-gold) 15%, transparent);
   color: var(--accent-gold);
   font-size: 0.8rem;
   vertical-align: middle;
@@ -4580,7 +4582,7 @@ button.tourney-banner {
 
 .take-react.mine {
   border-color: var(--accent-gold);
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(251, 191, 36, 0.15); background: color-mix(in srgb, var(--accent-gold) 15%, transparent);
 }
 
 .take-react:disabled {
@@ -4931,7 +4933,7 @@ button.tourney-banner {
 /* A game being played right now: a gold box. */
 .game-card.live-game-row {
   border: 2px solid var(--accent-gold);
-  background: linear-gradient(rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.08)), var(--bg-card-alt);
+  background: linear-gradient(rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.08)), var(--bg-card-alt); background: linear-gradient(color-mix(in srgb, var(--accent-gold) 8%, transparent), color-mix(in srgb, var(--accent-gold) 8%, transparent)), var(--bg-card-alt);
 }
 
 .game-card.details-open {
@@ -5343,7 +5345,7 @@ button.tourney-banner {
   padding: 0 0.2rem;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.85); background: color-mix(in srgb, var(--bg-main) 85%, transparent);
   color: #fff;
   font-size: 0.62rem;
   font-weight: 900;
@@ -5359,14 +5361,14 @@ button.tourney-banner {
 /* ---- Picks cards: each player's pick, easy to spot (common.js) ---- */
 .matchup-logo-row.has-pick .matchup-logo-wrap:not([data-picked]) { opacity: 0.25; }
 .matchup-logo-row.has-pick .matchup-logo-wrap[data-picked] .matchup-team-logo {
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.85));
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.85)); filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 8px color-mix(in srgb, var(--accent-gold) 85%, transparent));
 }
 .cousin-pick-logos { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; }
 .cousin-pick-logo {
   width: 1.75rem;
   height: 1.75rem;
   object-fit: contain;
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.7)); filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px color-mix(in srgb, var(--accent-gold) 70%, transparent));
 }
 .cousin-pick-logo.pick-correct { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 6px rgba(34, 197, 94, 0.9)); }
 .cousin-pick-logo.pick-incorrect { opacity: 0.3; filter: none; }
@@ -5379,9 +5381,9 @@ button.tourney-banner {
   gap: 0.25rem;
   max-width: 100%;
   padding: 0.15rem 0.55rem;
-  border: 1px solid rgba(251, 191, 36, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.55); border: 1px solid color-mix(in srgb, var(--accent-gold) 55%, transparent);
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.1);
+  background: rgba(251, 191, 36, 0.1); background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
   color: var(--accent-gold);
   font: inherit;
   font-size: 0.68rem;
@@ -5418,7 +5420,7 @@ button.tourney-banner {
   margin-top: 0.2rem;
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(251, 191, 36, 0.15); background: color-mix(in srgb, var(--accent-gold) 15%, transparent);
   color: var(--accent-gold);
   font-size: 0.62rem;
   font-weight: 900;
@@ -5433,11 +5435,11 @@ button.tourney-banner {
 
 /* The picks on a game card: their own gold-edged panel, so they stand
    apart from the game info above and the details below. */
-.gc-pickzone { margin: 0.75rem 0.6rem 0.6rem; border: 2px solid var(--accent-gold); border-radius: 12px; overflow: hidden; background: rgba(251, 191, 36, 0.07); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.gc-pickzone { margin: 0.75rem 0.6rem 0.6rem; border: 2px solid var(--accent-gold); border-radius: 12px; overflow: hidden; background: rgba(251, 191, 36, 0.07); background: color-mix(in srgb, var(--accent-gold) 7%, transparent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .gc-pickzone-label { padding: 0.3rem 0.75rem; background: var(--accent-gold); color: #111; font-size: 0.68rem; font-weight: 900; letter-spacing: 1.5px; text-align: center; text-transform: uppercase; }
-.gc-pickzone .gc-picks { border-top: 0; background: rgba(251, 191, 36, 0.25); }
+.gc-pickzone .gc-picks { border-top: 0; background: rgba(251, 191, 36, 0.25); background: color-mix(in srgb, var(--accent-gold) 25%, transparent); }
 .gc-pickzone .gc-pick, .gc-pickzone .gc-cousins { background: var(--bg-card); background: color-mix(in srgb, var(--bg-card) 93%, var(--accent-gold)); }
-.gc-pickzone .gc-cousins { border-top: 1px solid rgba(251, 191, 36, 0.25); }
+.gc-pickzone .gc-cousins { border-top: 1px solid rgba(251, 191, 36, 0.25); border-top: 1px solid color-mix(in srgb, var(--accent-gold) 25%, transparent); }
 .gc-pickzone .gc-host { color: var(--text-main); font-size: 0.75rem; font-weight: 800; }
 .gc-pickzone .gc-team { font-size: 1rem; }
 .gc-pick-logo { width: 34px; height: 34px; margin: 0.15rem 0; object-fit: contain; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.5)); }
@@ -5466,7 +5468,7 @@ button.tourney-banner {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--accent-gold);
   border-radius: 10px;
-  background: rgba(251, 191, 36, 0.12);
+  background: rgba(251, 191, 36, 0.12); background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   color: var(--accent-gold);
   font-size: 1.05rem;
@@ -5476,3 +5478,4 @@ button.tourney-banner {
   text-transform: uppercase;
 }
 .day-divider:first-child, .game-day:first-child { margin-top: 0.2rem; }
+.theme-note { display: block; color: var(--text-muted); font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
