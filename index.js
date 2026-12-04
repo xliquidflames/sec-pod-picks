@@ -32,12 +32,53 @@ document.getElementById("mainWeekSelect").innerHTML =
       <button type="button" class="details-link" onclick="openEntrantStats(${key})">Stats</button>
     </div>`;
   document.getElementById("hostSeasonStrip").innerHTML =
-    SITE.hosts.map((h, i) => card(h, `seasonHost${i}`, i)).join("") + card(SITE.players.many, "seasonPlayers", -1);
+    SITE.hosts.map((h, i) => card(h, `seasonHost${i}`, i)).join("") + card(SITE.players.many, "seasonPlayers", -1) +
+    `<div class="host-season-card guest-seat" id="guestSeatCard" hidden>
+      <div class="host-season-name">&#127922; Guest</div>
+      <div class="host-season-record" id="seasonGuest">0-0</div>
+    </div>`;
 
   document.getElementById("weekRecords").innerHTML =
     SITE.hosts.map((h, i) => `<span class="week-record" id="thHost${i}">${h}</span>`).join("") +
-    `<span class="week-record" id="thPlayers">${SITE.players.many}</span>`;
+    `<span class="week-record" id="thPlayers">${SITE.players.many}</span>` +
+    `<span class="week-record guest-record" id="thGuest" hidden></span>`;
 })();
+
+// ---- Guest Picker: one cousin drawn at random each week to pick against
+// the hosts. Drawn at the week's first kickoff from the cousins who had
+// picked the first game by then (later picks don't count, see
+// dropLatePicks), so the draw can't change once it's made. Everyone's
+// browser makes the same draw: it's seeded by the season, the week and the
+// names in it. From the 2026 SEC Championship on.
+const guestPickerOn = w => !GUEST_SEASON && (SEASON.football > 2026 || (SEASON.football === 2026 && w >= RW));
+
+// The week's first kickoff, or null if it has no real kickoff times.
+function firstKickoff(games) {
+  const times = games.filter(hasRealKickoff).map(g => g.kickoff.getTime());
+  return times.length ? Math.min(...times) : null;
+}
+
+// { row, revealAt } for week w: row is the guest's picks row once drawn,
+// null before the first kickoff or if nobody qualified.
+function weekGuestPicker(w) {
+  const games = weekSchedules[w] || [];
+  const first = firstKickoff(games);
+  if (!guestPickerOn(w) || first === null) return { row: null, revealAt: null };
+  if (Date.now() < first) return { row: null, revealAt: first };
+  const firstGames = games.filter(g => hasRealKickoff(g) && g.kickoff.getTime() === first);
+  const pool = allWeekRows
+    .filter(r => r.week_number === w && !r.is_host && r.user_name)
+    .filter(r => { const p = parseUserPicks(r.picks); return firstGames.every(g => getMatchedUserPick(p, g)); })
+    .sort((a, b) => a.user_name.localeCompare(b.user_name));
+  if (!pool.length) return { row: null, revealAt: first };
+  // FNV-1a: a short, steady hash of the seed.
+  let h = 2166136261;
+  for (const ch of `${SEASON.football}|${w}|${pool.map(r => r.user_name).join("|")}`) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return { row: pool[h % pool.length], revealAt: first };
+}
 
 // Team schedules highlight the week being shown and place games by date.
 scheduleOptions.currentWeek = () => activeWeek;
@@ -377,6 +418,21 @@ function computeSeasonTotals() {
     });
   });
   setText("seasonPlayers", `${cousinsSeasonW}-${cousinsSeasonL}`);
+
+  // The Guest Seat: every week's guest picker, added up.
+  let guestW = 0, guestL = 0, guestWeeks = 0;
+  Object.keys(weekSchedules).map(Number).forEach(w => {
+    const { row } = weekGuestPicker(w);
+    if (!row) return;
+    const g = gradePicks(row.picks, w);
+    guestW += g.correct; guestL += g.incorrect; guestWeeks++;
+  });
+  const seat = document.getElementById("guestSeatCard");
+  if (seat) {
+    seat.hidden = !guestWeeks;
+    seat.closest(".host-season-strip").classList.toggle("with-guest", !!guestWeeks);
+  }
+  setText("seasonGuest", `${guestW}-${guestL}`);
   // Once any record has three digits ("103-28"), all four get a size that fits on one line.
   const records = [...document.querySelectorAll(".host-season-record")];
   const long = records.some(el => el.textContent.length > 5);
@@ -481,6 +537,14 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
     return { picks, scores: picks.scores || {}, record: gradePicks(picks, activeWeek) };
   });
   const consensus = gradeCousinsConsensus(cousinRows, games);
+  // This week's guest picker joins the hosts' tiles once drawn.
+  const guest = weekGuestPicker(activeWeek);
+  const names = SITE.hosts.slice();
+  if (guest.row) {
+    const picks = parseUserPicks(guest.row.picks);
+    hosts.push({ picks, scores: picks.scores || {}, record: gradePicks(picks, activeWeek), guest: true });
+    names.push(guest.row.user_name);
+  }
 
   const header = (id, label, rec) => {
     document.getElementById(id).innerHTML = `${label} <span class="host-header-score">${rec.correct}-${rec.incorrect}</span>`;
@@ -489,6 +553,13 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   // Seasons before the site: the column is that week's guest.
   const guests = GUEST_SEASON ? [...new Set(cousinRows.map(r => r.user_name))] : [];
   header("thPlayers", guests.length === 1 ? escapeHtml(guests[0]) : SITE.players.many, consensus);
+  const guestPill = document.getElementById("thGuest");
+  if (guestPill) {
+    guestPill.hidden = !guest.revealAt;
+    if (guest.row) header("thGuest", `&#127922; ${escapeHtml(guest.row.user_name)}`, hosts[hosts.length - 1].record);
+    else if (guest.revealAt) guestPill.innerHTML = Date.now() < guest.revealAt
+      ? `&#127922; Guest picker: drawn at kickoff` : `&#127922; No guest picker this week`;
+  }
 
   const hostBody = document.getElementById("hostGridBody");
   hostBody.innerHTML = games.length ? "" : `<p class="game-cards-note">No games this week.</p>`;
@@ -508,7 +579,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
       const logo = g.teamLogos && g.teamLogos[normalizeTeam(pick)];
       return logo ? `<img class="gc-pick-logo" src="${escapeHtml(logo)}" alt="" data-fixed-size>` : "";
     };
-    const hostPick = ({ picks, scores }, i) => {
+    const hostPick = ({ picks, scores, guest: isGuest }, i) => {
       const pick = getMatchedUserPick(picks, g) || "-";
       const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
       const scoreText = (!s || s.teamA === undefined || s.teamB === undefined || s.teamA === "") ? ""
@@ -517,9 +588,9 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
       const pickClass = getPickClass(pick, g, activeWeek);
       const isTriple = isTriplePerfect(s, pickClass, isLock, g);
       return `
-      <div class="gc-pick ${isTriple ? "triple-perfect-cell" : ""}">
+      <div class="gc-pick ${isTriple ? "triple-perfect-cell" : ""} ${isGuest ? "gc-guest" : ""}">
         <span class="triple-perfect-content">
-          <span class="gc-host">${SITE.hosts[i]}${isLock ? ' <span class="lock-badge gc-lock">LOCK</span>' : ""}</span>
+          <span class="gc-host" ${isGuest ? 'title="This week\'s Guest Picker"' : ""}>${isGuest ? "&#127922; " : ""}${escapeHtml(names[i])}${isLock ? ' <span class="lock-badge gc-lock">LOCK</span>' : ""}</span>
           ${pickLogo(pick)}
           <span class="gc-team ${pickClass}">${shortenPickDisplay(pick)}</span>
           ${scoreText ? `<span class="gc-score">${scoreText}</span>` : ""}
@@ -580,7 +651,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
       </div>
       <div class="gc-pickzone">
         <div class="gc-pickzone-label">The Picks</div>
-        <div class="gc-picks" style="grid-template-columns: repeat(${SITE.hosts.length}, minmax(0, 1fr));">${hosts.map(hostPick).join("")}</div>
+        <div class="gc-picks${hosts.length > 3 ? " gc-picks-4" : ""}" style="grid-template-columns: repeat(${hosts.length}, minmax(0, 1fr));">${hosts.map(hostPick).join("")}</div>
         <div class="gc-cousins"><span class="gc-cousins-label">${cousinsLabel}</span>${cousins}</div>
       </div>
       ${g.eventId ? `<div class="gc-foot">${detailsLink(g)}</div>` : ""}
