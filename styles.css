@@ -6096,14 +6096,3 @@ button.tourney-banner {
 @keyframes nfl-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .live-matchup .final-score { font-size: 2.3rem; }
 
-/* ---- Guest Picker (index.js weekGuestPicker) ---- */
-.host-season-strip.with-guest { grid-template-columns: repeat(5, 1fr); gap: 0.35rem; }
-.host-season-strip.with-guest .host-season-card { padding: 0.65rem 0.25rem; }
-.host-season-strip.with-guest .host-season-name { font-size: 0.75rem; }
-.guest-seat { border-color: rgba(167, 139, 250, 0.6); }
-.week-record.guest-record { border-color: rgba(167, 139, 250, 0.6); }
-.week-record.guest-record[hidden] { display: none; }
-.gc-pickzone .gc-pick.gc-guest { background: color-mix(in srgb, var(--bg-card) 88%, #a78bfa); }
-.gc-pickzone .gc-picks-4 .gc-team { font-size: 0.88rem; }
-.gc-pickzone .gc-picks-4 .gc-pick { padding-left: 0.2rem; padding-right: 0.2rem; }
-.gc-pick.gc-guest .gc-host { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
