@@ -49,8 +49,9 @@ document.getElementById("mainWeekSelect").innerHTML =
 // picked the first game by then (later picks don't count, see
 // dropLatePicks), so the draw can't change once it's made. Everyone's
 // browser makes the same draw: it's seeded by the season, the week and the
-// names in it. From the 2026 SEC Championship on.
-const guestPickerOn = w => !GUEST_SEASON && (SEASON.football > 2026 || (SEASON.football === 2026 && w >= RW));
+// names in it. Every week of every season since the site started (2025's
+// guests were real ones, picked on the show).
+const guestPickerOn = w => !GUEST_SEASON;
 
 // The week's first kickoff, or null if it has no real kickoff times.
 function firstKickoff(games) {
