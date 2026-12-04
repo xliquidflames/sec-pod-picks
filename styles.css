@@ -6088,3 +6088,10 @@ button.tourney-banner {
 .gc-pickzone .gc-host { color: var(--text-main); font-size: 0.75rem; font-weight: 800; }
 .gc-pickzone .gc-team { font-size: 1rem; }
 .gc-pick-logo { width: 34px; height: 34px; margin: 0.15rem 0; object-fit: contain; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.5)); }
+
+/* NFL schedule: a game in progress shows LIVE with the clock and quarter,
+   and the score big like a final (nflindex.js liveScoreHtml). */
+.live-label { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-bottom: 0.3rem; color: #f87171; font-size: 0.85rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.live-label .live-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #ef4444; animation: nfl-live-pulse 1.4s ease-in-out infinite; }
+@keyframes nfl-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.live-matchup .final-score { font-size: 2.3rem; }

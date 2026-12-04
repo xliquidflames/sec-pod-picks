@@ -55,7 +55,9 @@ async function fetchEspnSchedule(week) {
           eventId: ev.id !== undefined && ev.id !== null ? String(ev.id) : "",
           kickoff,
           rawOdds,
-          detail: isFinal ? "" : isLive ? `${time} | ${venue}` : `${time} | ${rawOdds || "Line: TBD"} | ${venue}`,
+          detail: isFinal ? "" : isLive ? venue : `${time} | ${rawOdds || "Line: TBD"} | ${venue}`,
+          // In progress: the clock and quarter ("12:36 - 2nd").
+          liveStatus: isLive ? (comp.status.type.shortDetail || comp.status.type.detail || `Q${comp.status.period}`) : "",
           winner,
           isLive,
           isFinal,
@@ -244,7 +246,7 @@ function renderSchedule(games) {
       ${divider ? `<div class="day-divider" style="color: ${divider.color};">${divider.label} ${divider.dateStr}</div>` : ''}
       <div class="schedule-row ${isLive ? 'live-row' : ''}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
         <div>
-          ${g.isFinal ? `
+          ${g.isLive && !g.isFinal ? liveScoreHtml(g) : g.isFinal ? `
             <div class="final-label">Final</div>
             <div class="final-matchup">
               <div class="final-side ${winner && normalizeTeam(winner) === normalizeTeam(g.teamA) ? "won" : ""}">
@@ -267,6 +269,25 @@ function renderSchedule(games) {
   }).join("");
   renderByes(games);
   preloadDetails();
+}
+
+// A game in progress: LIVE with the clock and quarter, then each team's
+// score big under it, the leader's bright.
+function liveScoreHtml(g) {
+  const a = parseInt(g.scoreA, 10) || 0, b = parseInt(g.scoreB, 10) || 0;
+  return `
+    <div class="live-label"><span class="live-dot"></span>Live &middot; ${escapeHtml(g.liveStatus)}</div>
+    <div class="final-matchup live-matchup">
+      <div class="final-side ${a >= b ? "won" : ""}">
+        <div class="schedule-matchup nfl-matchup">${g.logoA}${g.teamA}</div>
+        <div class="final-score">${a}</div>
+      </div>
+      <span class="nfl-vs">@</span>
+      <div class="final-side ${b >= a ? "won" : ""}">
+        <div class="schedule-matchup nfl-matchup">${g.logoB}${g.teamB}</div>
+        <div class="final-score">${b}</div>
+      </div>
+    </div>`;
 }
 
 // The stat cards above the weekly picks list.
