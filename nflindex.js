@@ -243,7 +243,7 @@ function renderSchedule(games) {
     const divider = dayDivider(games, idx);
 
     return `
-      ${divider ? `<div class="day-divider" style="color: ${divider.color};">${divider.label} ${divider.dateStr}</div>` : ''}
+      ${divider ? `<div class="day-divider">${divider.label} ${divider.dateStr}</div>` : ''}
       <div class="schedule-row ${isLive ? 'live-row' : ''}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
         <div>
           ${g.isLive && !g.isFinal ? liveScoreHtml(g) : g.isFinal ? `
