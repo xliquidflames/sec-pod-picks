@@ -1,0 +1,502 @@
+/* That SEC Podcast site styles, shared by every page. */
+/* Same colors as the Pick'em Headquarters, so the two feel like one site. */
+:root {
+  --bg-main: #0f172a;
+  --bg-card: #1e293b;
+  --bg-card-alt: #162032;
+  --accent-gold: #fbbf24;
+  --accent-gold-hover: #f59e0b;
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --border-color: #334155;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+a { color: var(--link, var(--accent-gold)); }
+
+/* ---- Top bar ---- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--bar-bg, rgba(15, 23, 42, 0.96));
+  border-bottom: 1px solid var(--border-color);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+.brand img { width: 48px; height: 48px; object-fit: contain; }
+.menu-btn {
+  display: none;
+  background: none;
+  border: 2px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-main);
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+/* ---- Menu: a row on wide screens, a slide-in panel on phones ---- */
+.nav ul { list-style: none; margin: 0; padding: 0; }
+.nav > ul { display: flex; align-items: center; gap: 0.25rem; }
+.nav a, .sub-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  color: var(--text-main);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+.nav a:hover, .sub-toggle:hover { background: var(--bg-card); }
+.nav a.picks-link {
+  background: var(--accent-fill, var(--accent-gold));
+  color: var(--on-accent, #111);
+}
+.nav a.picks-link:hover { background: var(--accent-gold-hover); }
+.sub-toggle::after { content: "\25BE"; font-size: 0.75em; margin-left: auto; }
+.has-sub { position: relative; }
+.sub {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 15rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+.has-sub.open > .sub { display: block; }
+.sub a { font-weight: 600; white-space: nowrap; }
+.sub img { width: 24px; height: 24px; object-fit: contain; }
+
+@media (max-width: 900px) {
+  .menu-btn { display: block; }
+  .nav {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(85vw, 340px);
+    overflow-y: auto;
+    padding: 4.5rem 1rem 2rem;
+    background: var(--bg-card-alt);
+    border-left: 1px solid var(--border-color);
+    z-index: 25;  /* above the account row (its logo has a shadow filter, which would paint over it) */
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+  }
+  body.menu-open .nav { transform: none; }
+  .nav > ul { flex-direction: column; align-items: stretch; gap: 0.15rem; }
+  .nav a, .sub-toggle { padding: 0.8rem; font-size: 1.05rem; }
+  .sub {
+    position: static;
+    box-shadow: none;
+    border: 0;
+    background: none;
+    max-height: none;
+    padding: 0 0 0.4rem 0.8rem;
+  }
+  .nav .picks-link { margin-top: 0.5rem; justify-content: center; }
+  .menu-shade {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    z-index: 15;
+  }
+  body.menu-open .menu-shade { display: block; }
+  body.menu-open .menu-btn { position: relative; z-index: 30; }
+}
+
+/* ---- Page ---- */
+main { max-width: 960px; margin: 0 auto; padding: 1rem; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2.5rem;
+}
+.card {
+  display: block;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  color: var(--text-main);
+  text-decoration: none;
+}
+.card:hover { border-color: var(--accent-gold); }
+.card h2 { margin: 0 0 0.35rem; color: var(--accent-gold); font-size: 1.25rem; }
+.card p { margin: 0; color: var(--text-muted); }
+
+footer {
+  padding: 1.5rem 1rem 2.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border-color);
+}
+  
+
+/* ---- Simple pages ---- */
+.page-head { text-align: center; padding: 2.5rem 0 1rem; }
+.page-head h1 {
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.page-head .team-logo { width: min(55vw, 220px); height: auto; margin-bottom: 0.75rem; }
+
+/* ---- Account row, under the menu (as on the Pick'em) ---- */
+.nav-sub {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--accent-gold);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.nav-discord-icon { width: 1.15rem; height: 1.15rem; flex: none; }
+.nav-admin-links { display: inline-flex; gap: 1rem; }
+.account-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  color: var(--text-muted);
+}
+.account-bar strong { color: var(--text-main); }
+.account-name { color: inherit; text-decoration: none; }
+.account-name:hover strong { text-decoration: underline; }
+.account-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent-gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.fav-logo {
+  width: 1.05rem;
+  height: 1.05rem;
+  object-fit: contain;
+  vertical-align: -0.2rem;
+  margin-right: 0.25rem;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7));
+}
+
+/* Buttons for watching, listening and following */
+.link-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pill:hover { filter: brightness(1.12); }
+.pill img { width: 1.15rem; height: 1.15rem; filter: invert(1); }
+
+.pill-youtube { background: #ff0000; border-color: #ff0000; }
+.pill-facebook { background: #0866ff; border-color: #0866ff; }
+.pill-x { background: #000; border-color: #555; }
+
+/* Live banner */
+.live-bar {
+  margin: 1rem 0 0;
+  padding: 1rem 1.1rem;
+  border: 2px solid #ef4444;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.12);
+}
+.live-bar[hidden] { display: none; }
+.live-head { display: flex; align-items: center; gap: 0.5rem; color: #fca5a5; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
+.live-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #ef4444; animation: live-pulse 1.4s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: 0.3; } }
+.live-title { margin-top: 0.3rem; font-weight: 800; font-size: 1.1rem; }
+.live-bar .link-row { margin-top: 0.75rem; }
+
+/* Every episode: a grid of thumbnails, each opening on YouTube (home.js) */
+.ep-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem 0.9rem; }
+@media (min-width: 800px) { .ep-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem 1.2rem; } }
+.ep-card { display: block; color: var(--text-main); text-decoration: none; }
+.ep-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid #000; border-radius: 4px; background: var(--bg-card); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); transition: transform 0.12s, box-shadow 0.12s; }
+.ep-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ep-card:hover .ep-thumb, .ep-card:focus-visible .ep-thumb { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65); }
+.ep-title { display: -webkit-box; margin-top: 0.6rem; overflow: hidden; font-size: 0.95rem; font-weight: 700; line-height: 1.3; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ep-card:hover .ep-title { text-decoration: underline; }
+.ep-loading .ep-thumb { border-color: var(--border-color); box-shadow: none; background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-alt) 50%, var(--bg-card) 75%); background-size: 200% 100%; animation: ep-shimmer 1.4s linear infinite; }
+@keyframes ep-shimmer { to { background-position: -200% 0; } }
+
+.ep-player { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; }
+.ep-player iframe { width: 100%; height: 100%; border: 0; }
+
+/* ---- Team pages: recruiting and the portal (team.js) ---- */
+.rc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.rc-card { padding: 1rem 1.1rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.rc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.rc-head h2 { margin: 0; color: var(--accent-gold); font-size: 1.2rem; font-weight: 900; }
+.rc-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-fill, var(--accent-gold)); color: var(--on-accent, #111); font-size: 0.8rem; font-weight: 900; }
+.rc-summary { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0 0.75rem; color: var(--text-muted); font-size: 0.85rem; }
+.rc-count { color: var(--text-main); font-weight: 700; }
+.rc-list { list-style: none; margin: 0; padding: 0; }
+.rc-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border-color); }
+.rc-row:first-child { border-top: 0; }
+.rc-stars { flex: none; width: 4.2rem; color: var(--text-muted); font-size: 0.8rem; letter-spacing: -1px; }
+.rc-stars.s5 { color: #fbbf24; }
+.rc-stars.s4 { color: #fcd34d; }
+.rc-stars.s3 { color: #cbd5e1; }
+.rc-count .rc-stars { width: auto; letter-spacing: 0; }
+.rc-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rc-main strong { font-size: 0.95rem; }
+.rc-main span { color: var(--text-muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-pos { flex: none; min-width: 2.4rem; color: var(--text-main); font-size: 0.8rem; font-weight: 800; text-align: center; }
+.rc-rank { flex: none; min-width: 2.6rem; color: var(--text-muted); font-size: 0.78rem; text-align: right; }
+.rc-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 0.5rem; }
+.rc-cols h3 { margin: 0.25rem 0 0.25rem; font-size: 1rem; }
+.rc-cols h3 span { color: var(--text-muted); font-weight: 600; }
+.rc-note { margin: 0.5rem 0; color: var(--text-muted); font-size: 0.85rem; }
+.rc-source { margin: 0; color: var(--text-muted); font-size: 0.75rem; text-align: center; }
+.rc-source a { color: var(--accent-gold); }
+@media (max-width: 640px) { .rc-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Team pages: schedule and roster (team.js) ---- */
+.sc-graphic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 0.75rem; border-radius: 8px; }
+.sc-graphic[hidden] { display: none; }
+.sc-list { margin-top: 0.5rem; }
+.sc-main strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-row img, .sc-nologo { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.sc-where { flex: none; width: 1.4rem; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; text-align: center; }
+.sc-rank { color: var(--text-muted); font-size: 0.75rem; font-weight: 700; }
+.sc-result { flex: none; font-weight: 900; font-size: 0.9rem; }
+.sc-result.win { color: #22c55e; }
+.sc-result.loss { color: #f87171; }
+.sc-result.live { color: var(--accent-gold); font-size: 0.8rem; }
+.sc-when { flex: none; max-width: 45%; color: var(--text-muted); font-size: 0.78rem; text-align: right; }
+.ro-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0.5rem; }
+.ro-tab {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card-alt);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ro-tab span { color: var(--text-muted); font-weight: 600; }
+.ro-tab.active { background: var(--accent-fill, var(--accent-gold)); border-color: var(--accent-fill, var(--accent-gold)); color: var(--on-accent, #111); }
+.ro-tab.active span { color: var(--on-accent, #333); opacity: 0.8; }
+.ro-list[hidden] { display: none; }
+.ro-num { flex: none; width: 2.2rem; color: var(--accent-gold); font-weight: 900; font-size: 0.85rem; }
+.ro-shot { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--bg-card-alt); }
+.ro-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border-color); }
+.ro-sort {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.ro-sort.active { color: var(--accent-gold); }
+.ro-head .ro-h-name { flex: 1; padding-left: calc(36px + 0.6rem); }
+.ro-head .rc-pos { text-align: center; }
+
+/* ---- News posts (site.js newsCardHtml) ---- */
+.news-list { display: grid; gap: 0.75rem; }
+.news-card { padding: 0.9rem 1rem; border: 1px solid var(--border-color); border-left: 4px solid #ef4444; border-radius: 12px; background: var(--bg-card); scroll-margin-top: 5rem; }
+.rc-card .news-card { background: var(--bg-card-alt); }
+.news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.78rem; }
+.news-tag { padding: 0.1rem 0.45rem; border-radius: 5px; background: #ef4444; color: #fff; font-size: 0.66rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.news-team img { width: 1.4rem; height: 1.4rem; object-fit: contain; vertical-align: middle; }
+.news-headline { margin: 0.4rem 0 0.2rem; font-size: 1.1rem; line-height: 1.3; }
+.news-details { margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem; line-height: 1.45; }
+.news-links { margin-top: 0.7rem; }
+.news-links:empty { display: none; }
+.news-links .pill { padding: 0.45rem 0.8rem; font-size: 0.85rem; }
+.news-section[hidden], #teamNews[hidden] { display: none; }
+.news-edit { margin-left: auto; padding: 0.15rem 0.6rem; border: 1px solid var(--accent-gold); border-radius: 999px; color: var(--accent-gold); font-size: 0.75rem; font-weight: 800; text-decoration: none; }
+
+/* ---- Mike's Power Rankings bar (site.js) ---- */
+.power-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  width: 100%;
+  padding: 0.3rem 0.35rem;
+  border-radius: 8px;
+}
+.power-bar a { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; border-radius: 5px; }
+.power-bar img { width: 100%; max-width: 38px; aspect-ratio: 1; object-fit: contain; }
+.power-bar a:hover, .power-bar a.here { background: rgba(251, 191, 36, 0.25); }
+.news-tag-old { background: var(--bg-card-alt); color: var(--text-muted); border: 1px solid var(--border-color); }
+
+.news-archive { margin-top: 0.75rem; }
+.news-archive summary { cursor: pointer; padding: 0.5rem 0; color: var(--text-muted); font-weight: 800; }
+.news-archive summary span { color: var(--text-muted); font-weight: 600; }
+.news-archive .news-list { margin-top: 0.5rem; }
+
+/* ---- Team logos: the Pick'em's thin white glow, so dark logos show on the
+   dark background ---- */
+.power-bar img, .page-head .team-logo, .sub img, .sc-row img, .news-team img {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.25));
+}
+#teamNext[hidden] { display: none; }
+.sc-sub { margin: 0.9rem 0 0.1rem; font-size: 0.95rem; }
+.sc-sub span { color: var(--text-muted); font-weight: 600; }
+.sc-main a { color: inherit; text-decoration: none; }
+
+/* ---- Team page trophy case (team.js renderTrophyCase) ---- */
+.tc-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0.75rem 0 0.25rem; }
+.tc-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.6rem 0.25rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); text-align: center; }
+.tc-tile strong { color: var(--accent-gold); font-size: 1.9rem; font-weight: 900; line-height: 1; }
+.tc-tile span { margin-top: 0.3rem; color: var(--text-muted); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.3px; line-height: 1.2; text-transform: uppercase; }
+.tc-tile.none strong { color: var(--text-muted); opacity: 0.5; }
+.tc-sec { margin-top: 0.85rem; }
+.tc-sec h3 { margin: 0 0 0.3rem; color: var(--text-main); font-size: 0.8rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+.tc-group { color: var(--text-muted); font-size: 0.88rem; line-height: 1.55; }
+.tc-group + .tc-group { margin-top: 0.3rem; }
+.tc-group b { color: var(--text-main); }
+.tc-heis { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+.tc-heis li { padding: 0.15rem 0; }
+.tc-heis b { color: var(--accent-gold); margin-right: 0.35rem; }
+.tc-heis span { color: var(--text-muted); font-size: 0.78rem; }
+@media (max-width: 420px) { .tc-tile strong { font-size: 1.6rem; } .tc-tile span { font-size: 0.6rem; } }
+
+/* ---- Team page colors ----
+   Each team page takes its school's colors. The page is picked by its big
+   logo (no edits to the team pages): page background and cards tinted
+   with the team's color, its accent for headings and numbers, its fill
+   for buttons and badges, and a stripe along the top of each card.
+   Browsers without :has() keep the standard navy and gold. */
+/* Alabama: crimson, white, gray */
+html:has(.page-head .team-logo[src$="/333.png"]) { --bg-main: #220d10; --bg-card: #37171d; --bg-card-alt: #2c1217; --border-color: #593038; --text-muted: #cebec1; --accent-gold: #FFFFFF; --accent-gold-hover: #ad3d51; --accent-fill: #9E1B32; --on-accent: #FFFFFF; --team-stripe: #9E1B32; --link: #D8DCDE; --bar-bg: #220d10f5; }
+/* Arkansas: cardinal, white */
+html:has(.page-head .team-logo[src$="/8.png"]) { --bg-main: #220e11; --bg-card: #36191d; --bg-card-alt: #2c1417; --border-color: #593338; --text-muted: #cdbfc1; --accent-gold: #FFFFFF; --accent-gold-hover: #ac4353; --accent-fill: #9D2235; --on-accent: #FFFFFF; --team-stripe: #9D2235; --link: #FFFFFF; --bar-bg: #220e11f5; }
+/* Auburn: navy, orange */
+html:has(.page-head .team-logo[src$="/2.png"]) { --bg-main: #0b1828; --bg-card: #101e30; --bg-card-alt: #0e1b2c; --border-color: #1a2a3e; --text-muted: #bcbfc2; --accent-gold: #E87722; --accent-gold-hover: #eb8b43; --accent-fill: #E87722; --on-accent: #0C2340; --team-stripe: #FFFFFF; --link: #E87722; --bar-bg: #0b1828f5; }
+/* Florida: blue, orange, gator green */
+html:has(.page-head .team-logo[src$="/57.png"]) { --bg-main: #071138; --bg-card: #0e1a4c; --bg-card-alt: #0b1643; --border-color: #202f6a; --text-muted: #bbbfce; --accent-gold: #FA4616; --accent-gold-hover: #fb6239; --accent-fill: #FA4616; --on-accent: #FFFFFF; --team-stripe: #0B5A2E; --link: #FA4616; --bar-bg: #071138f5; }
+/* Georgia: red, black */
+html:has(.page-head .team-logo[src$="/61.png"]) { --bg-main: #130a0c; --bg-card: #2b1519; --bg-card-alt: #1f1013; --border-color: #543138; --text-muted: #d1bcc0; --accent-gold: #BA0C2F; --accent-gold-hover: #c4304e; --accent-fill: #BA0C2F; --on-accent: #FFFFFF; --team-stripe: #BA0C2F; --link: #FFFFFF; --bar-bg: #130a0cf5; }
+/* Kentucky: blue, white */
+html:has(.page-head .team-logo[src$="/96.png"]) { --bg-main: #071637; --bg-card: #0e214a; --bg-card-alt: #0b1c41; --border-color: #203768; --text-muted: #bbc1ce; --accent-gold: #FFFFFF; --accent-gold-hover: #2652ae; --accent-fill: #0033A0; --on-accent: #FFFFFF; --team-stripe: #0033A0; --link: #FFFFFF; --bar-bg: #071637f5; }
+/* LSU: purple, gold */
+html:has(.page-head .team-logo[src$="/99.png"]) { --bg-main: #1f1132; --bg-card: #2b1942; --bg-card-alt: #25153a; --border-color: #402c5b; --text-muted: #c3bec9; --accent-gold: #FDD023; --accent-gold-hover: #fdd744; --accent-fill: #FDD023; --on-accent: #461D7C; --team-stripe: #FDD023; --link: #FDD023; --bar-bg: #1f1132f5; }
+/* Ole Miss: red, navy, powder blue */
+html:has(.page-head .team-logo[src$="/145.png"]) { --bg-main: #111a2e; --bg-card: #141f34; --bg-card-alt: #131d31; --border-color: #1a253d; --text-muted: #bdbfc2; --accent-gold: #CE1126; --accent-gold-hover: #d53547; --accent-fill: #CE1126; --on-accent: #FFFFFF; --team-stripe: #6CACE4; --link: #6CACE4; --bar-bg: #111a2ef5; }
+/* Mississippi State: maroon, white */
+html:has(.page-head .team-logo[src$="/344.png"]) { --bg-main: #1c0d10; --bg-card: #2b161a; --bg-card-alt: #241215; --border-color: #472d32; --text-muted: #c6bdbf; --accent-gold: #FFFFFF; --accent-gold-hover: #753a46; --accent-fill: #5D1725; --on-accent: #FFFFFF; --team-stripe: #FFFFFF; --link: #FFFFFF; --bar-bg: #1c0d10f5; }
+/* Missouri: black, gold */
+html:has(.page-head .team-logo[src$="/142.png"]) { --bg-main: #110f0b; --bg-card: #2e2819; --bg-card-alt: #201c12; --border-color: #5b5138; --text-muted: #d7d1c0; --accent-gold: #F1B82D; --accent-gold-hover: #f3c34c; --accent-fill: #F1B82D; --on-accent: #000000; --team-stripe: #F1B82D; --link: #F1B82D; --bar-bg: #110f0bf5; }
+/* Oklahoma: crimson, cream */
+html:has(.page-head .team-logo[src$="/201.png"]) { --bg-main: #220c0d; --bg-card: #351616; --bg-card-alt: #2c1112; --border-color: #542d2e; --text-muted: #cabdbd; --accent-gold: #FDF9D8; --accent-gold-hover: #96393a; --accent-fill: #841617; --on-accent: #FDF9D8; --team-stripe: #FDF9D8; --link: #FDF9D8; --bar-bg: #220c0df5; }
+/* South Carolina: garnet, black */
+html:has(.page-head .team-logo[src$="/2579.png"]) { --bg-main: #14090a; --bg-card: #271214; --bg-card-alt: #1e0e0f; --border-color: #482c2e; --text-muted: #c8bbbc; --accent-gold: #FFFFFF; --accent-gold-hover: #88262f; --accent-fill: #73000A; --on-accent: #FFFFFF; --team-stripe: #73000A; --link: #FFFFFF; --bar-bg: #14090af5; }
+/* Tennessee: orange, white, smokey gray */
+html:has(.page-head .team-logo[src$="/2633.png"]) { --bg-main: #292a2a; --bg-card: #363637; --bg-card-alt: #303031; --border-color: #4a4b4c; --text-muted: #c5c5c5; --accent-gold: #FF8200; --accent-gold-hover: #ff9526; --accent-fill: #FF8200; --on-accent: #1A1A1A; --team-stripe: #FFFFFF; --link: #FF8200; --bar-bg: #292a2af5; }
+/* Texas: burnt orange, white */
+html:has(.page-head .team-logo[src$="/251.png"]) { --bg-main: #150f09; --bg-card: #2e1f13; --bg-card-alt: #22170e; --border-color: #56402e; --text-muted: #d1c5bb; --accent-gold: #BF5700; --accent-gold-hover: #c97026; --accent-fill: #BF5700; --on-accent: #FFFFFF; --team-stripe: #BF5700; --link: #FFFFFF; --bar-bg: #150f09f5; }
+/* Texas A&M: maroon, white */
+html:has(.page-head .team-logo[src$="/245.png"]) { --bg-main: #1e0707; --bg-card: #2b0e0e; --bg-card-alt: #240b0b; --border-color: #432121; --text-muted: #c4bbbb; --accent-gold: #FFFFFF; --accent-gold-hover: #6a2626; --accent-fill: #500000; --on-accent: #FFFFFF; --team-stripe: #FFFFFF; --link: #FFFFFF; --bar-bg: #1e0707f5; }
+/* Vanderbilt: black, gold */
+html:has(.page-head .team-logo[src$="/238.png"]) { --bg-main: #100f0d; --bg-card: #2a2720; --bg-card-alt: #1d1b17; --border-color: #554f44; --text-muted: #d3cfc8; --accent-gold: #CFAE70; --accent-gold-hover: #d6ba85; --accent-fill: #CFAE70; --on-accent: #000000; --team-stripe: #CFAE70; --link: #CFAE70; --bar-bg: #100f0df5; }
+/* On a team page: a stripe of the team's color atop each card, and the
+   Trophy Case numbers on tiles of the team's fill color. */
+html:has(.page-head .team-logo) .rc-card { border-top: 3px solid var(--team-stripe, var(--border-color)); }
+html:has(.page-head .team-logo) .tc-tile { border-color: transparent; background: var(--accent-fill, var(--bg-card-alt)); }
+html:has(.page-head .team-logo) .tc-tile strong,
+html:has(.page-head .team-logo) .tc-tile span { color: var(--on-accent, var(--accent-gold)); opacity: 1; }
+html:has(.page-head .team-logo) .tc-tile.none { opacity: 0.45; }
+
+/* ---- Home page: the show, where to get it, then every episode ---- */
+.pod-hero { padding: 1.5rem 0 0.5rem; text-align: center; }
+.pod-logo { width: min(42vw, 170px); height: auto; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5)); }
+.pod-kicker { margin-top: 0.75rem; color: var(--accent-gold); font-size: 0.8rem; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; }
+.pod-with { margin: 0.6rem 0 0; color: var(--accent-gold); font-size: 1.1rem; font-style: italic; font-weight: 700; }
+.pod-about { max-width: 34rem; margin: 0.6rem auto 0; color: var(--text-muted); font-size: 1rem; }
+.pod-links { display: grid; gap: 0.7rem; max-width: 34rem; margin: 1.4rem auto 0; }
+.pod-link { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 2px solid var(--accent-gold); border-radius: 4px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); font-weight: 900; letter-spacing: 2px; text-decoration: none; text-transform: uppercase; transition: background 0.12s, color 0.12s; }
+.pod-link img { width: 1.2rem; height: 1.2rem; filter: invert(1); }
+.pod-link:hover, .pod-link:focus-visible { background: var(--accent-gold); color: #111; }
+.pod-link:hover img, .pod-link:focus-visible img { filter: none; }
+.pod-emoji { font-size: 1.1rem; letter-spacing: 0; }
+.pod-feed { margin-top: 0.8rem; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+
+.ep-section { margin: 2.5rem 0; }
+.ep-head { margin: 0 0 1.4rem; padding-bottom: 0.9rem; border-bottom: 2px solid var(--text-main); color: var(--text-main); font-size: 1rem; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; }
+
+.pod-more { margin: 3rem 0 1rem; padding-top: 1.75rem; border-top: 1px solid var(--border-color); }
+.pod-socials { display: flex; flex-wrap: wrap; gap: 1.4rem; }
+.pod-socials img { width: 1.8rem; height: 1.8rem; filter: invert(1); opacity: 0.9; }
+.pod-socials a:hover img { opacity: 1; filter: invert(78%) sepia(64%) saturate(800%) hue-rotate(358deg); }
+.pod-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.75rem; }
+.pod-cols h3 { margin: 0 0 0.6rem; color: var(--accent-gold); font-size: 0.85rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+.pod-cols a, .pod-cols button { display: block; padding: 0.3rem 0; border: 0; background: none; color: var(--text-main); font: inherit; font-size: 1.05rem; text-align: left; text-decoration: none; cursor: pointer; }
+.pod-cols a:hover, .pod-cols button:hover { color: var(--accent-gold); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
