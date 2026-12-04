@@ -74,7 +74,7 @@
     }
 
     /* --- Sign-in gate --- */
-    #pinGate {
+    #adminGate {
       max-width: 400px;
       margin: 3rem auto 0;
       text-align: center;
@@ -463,7 +463,7 @@
   <div class="container">
     <h1>Admin Panel</h1>
 
-    <div id="pinGate">
+    <div id="adminGate">
       <div id="gateNote">Checking your account...</div>
       <a id="gateSignIn" class="btn-unlock" href="signin.html?next=admin.html" style="display: none;">Sign In</a>
     </div>
@@ -578,7 +578,7 @@
         note.textContent = error ? "Couldn't check your account. Try reloading." : "This account isn't a site admin.";
         return;
       }
-      document.getElementById("pinGate").style.display = "none";
+      document.getElementById("adminGate").style.display = "none";
       document.getElementById("adminContent").style.display = "block";
       loadEverything();
     })();

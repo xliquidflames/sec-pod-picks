@@ -1392,27 +1392,6 @@ const podLinkLabel = ep => {
   return /\bweek\s*\d+/i.test(head) ? head : ep.title.trim();
 };
 
-// Week Info Hub: every episode with that week's number anywhere in its title
-// ("Week 8 SEC Preview: ...", "SEC Panic Meter & Week 8 Preview"), chapters
-// or not.
-async function fillWeekPodLinks(box, week) {
-  if (!box) return;
-  box.dataset.week = week;
-  box.style.display = "none";
-  box.innerHTML = "";
-  try {
-    const episodes = (await loadEpisodes())
-      .filter(ep => [...ep.title.matchAll(/\bweek\s*(\d+)/gi)].some(m => Number(m[1]) === Number(week)))
-      .sort((x, y) => new Date(x.published) - new Date(y.published));
-    if (String(box.dataset.week) !== String(week) || !episodes.length) return;
-    box.innerHTML = `<div class="pod-label">🎙️ On the Pod</div>` + episodes.map(ep =>
-      `<a href="https://www.youtube.com/watch?v=${encodeURIComponent(ep.id)}" target="_blank" rel="noopener noreferrer">${YT_ICON}<span>${ep.title}</span></a>`).join("");
-    box.style.display = "";
-  } catch (err) {
-    console.error("Episodes error:", err);
-  }
-}
-
 async function fillPodLinks(body, teamA, teamB, kickoffDate, week) {
   const box = body.querySelector(".pod-links");
   const kickoff = new Date(kickoffDate);
@@ -1452,15 +1431,6 @@ const STAT_ROWS = [
   ["passingOffense", "Passing Offense"], ["passingDefense", "Passing Defense"],
   ["rushingOffense", "Rushing Offense"], ["rushingDefense", "Rushing Defense"],
   ["thirdDownOffense", "3rd Down Offense"], ["thirdDownDefense", "3rd Down Defense"]
-];
-
-// For the offense-vs-defense version (fillStatRanksMatchups, not used now):
-// each row puts one team's offense against the other's defense.
-const STAT_MATCHUPS = [
-  ["scoringOffense", "scoringDefense", "Scoring"],
-  ["passingOffense", "passingDefense", "Passing"],
-  ["rushingOffense", "rushingDefense", "Rushing"],
-  ["thirdDownOffense", "thirdDownDefense", "3rd Down"]
 ];
 
 // A small football, marking the better rank in each row.
@@ -1604,58 +1574,6 @@ async function fillMyTeamStats(box, team) {
 
   if (parts.length) holder.innerHTML = parts.join("");
   else holder.remove();
-}
-
-// The offense-vs-defense version, kept in case it's wanted again. Not used:
-// to switch, call this instead of fillStatRanks in renderGameDetails.
-// Two halves, one for each team's possessions, the away team always on the
-// left; a football by whichever side ranks better in that matchup.
-async function fillStatRanksMatchups(body, teamA, teamB) {
-  const box = body.querySelector(".stat-ranks");
-  const nameA = seriesName(teamA), nameB = seriesName(teamB);
-  if (!box || !nameA || !nameB) return;
-  try {
-    const { ranks, counts } = await loadTeamStats();
-    const a = ranks[nameA] || {}, b = ranks[nameB] || {};
-    // Top third green, middle third pale green, bottom third red.
-    const tier = (rank, key) => {
-      const share = rank / (counts[key] || 134);
-      return share <= 1 / 3 ? "good" : share <= 2 / 3 ? "ok" : "bad";
-    };
-    const pill = (rank, key) => rank ? `<span class="stat-rank ${tier(rank, key)}">#${rank}</span>` : `<span class="stat-rank none">-</span>`;
-    const logo = t => { const l = teamLogoFrom(t); return l ? `<img src="${l}" alt="" onerror="this.style.display='none'">` : ""; };
-
-    // The away team always stays on the left and the home team on the
-    // right; each half says which side is on offense.
-    const half = (left, right) => {
-      const keyFor = (side, [o, d]) => side.role === "Offense" ? o : d;
-      const rows = STAT_MATCHUPS
-        .filter(m => left.ranks[keyFor(left, m)] || right.ranks[keyFor(right, m)])
-        .map(m => {
-          const kl = keyFor(left, m), kr = keyFor(right, m);
-          const rl = left.ranks[kl], rr = right.ranks[kr];
-          const ballL = rl && (!rr || rl < rr), ballR = rr && (!rl || rr < rl);
-          return `<div class="stat-rank-row">
-            <span class="stat-ball">${ballL ? FOOTBALL_ICON : ""}</span>
-            ${pill(rl, kl)}
-            <span class="stat-rank-label">${m[2]}</span>
-            ${pill(rr, kr)}
-            <span class="stat-ball">${ballR ? FOOTBALL_ICON : ""}</span>
-          </div>`;
-        }).join("");
-      if (!rows) return "";
-      const head = side => `<span class="stat-side">${logo(side.team)}<span>${side.role}</span></span>`;
-      return `<div class="stat-rank-row stat-rank-head">${head(left)}<span></span>${head(right)}</div>${rows}`;
-    };
-
-    const html = half({ team: teamA, ranks: a, role: "Offense" }, { team: teamB, ranks: b, role: "Defense" })
-      + half({ team: teamA, ranks: a, role: "Defense" }, { team: teamB, ranks: b, role: "Offense" });
-    if (!html) return;
-    box.innerHTML = html;
-    box.style.display = "";
-  } catch (err) {
-    console.error("Team stats error:", err);
-  }
 }
 
 function ordinal(n) {

@@ -8,8 +8,7 @@ A free pick'em website for a college football podcast and its listeners:
 - **Sign-in** (`signin.html`): players sign in with Google, Discord, GitHub or an email and password, and claim the name their picks go under.
 - **Account** (`account.html`): a player's favorite team for each sport, shown as a logo beside their name on that sport's pages. Tapping your name at the top opens it.
 - **Host picks** (`hostpicks.html`): where the hosts' picks and predicted scores are entered, by a site admin's account.
-- **March Madness** (`hoopsMMBracket.html` for standings, `hoopsMMPicks.html` for filling out a bracket, both using `hoopsMMBracket.js`): a bracket challenge.
-- **Admin** (`admin.html`): a PIN-protected page for checking entries.
+- **Admin** (`admin.html`): for a site admin's account only. Reports on entries, and the form for posting news to the main site.
 
 It runs entirely on free services: GitHub Pages hosts the pages, Supabase stores the picks, and the game data comes from ESPN's public feeds. There's no server to run and nothing to install. All setup happens in a web browser, and you can do it from a phone.
 
@@ -116,7 +115,7 @@ Nearly everything specific to a show lives in **`config.js`**. Open it on GitHub
 | Setting | What it is |
 |---|---|
 | `name` | The podcast's name, used in page titles. |
-| `logo` | The logo file. Replace `logo.png` (and `favicon.ico`) with your own, keeping the names, or point this at a new file. |
+| `logo` | The logo file, also the browser tab icon. Replace `logo.png` with your own, keeping the name, or point this at a new file. |
 | `headline` | The line under the logo on the main page. |
 | `website`, `discord`, `contact` | Footer links and the "reach out to…" line. `contact` can include simple HTML. |
 | `accountHelp` | Who players message on Discord when they can't sign in or someone has their name. |
@@ -126,15 +125,13 @@ Nearly everything specific to a show lives in **`config.js`**. Open it on GitHub
 | `youtubeChannelId` | The show's YouTube channel ID (starts with `UC`), or `""` to turn off episode links. |
 | `podEpisodes` | Words that mark a preview or picks episode in its YouTube title. A game's details link to episodes whose title names that week ("Week 8") and one of these words, and that have a chapter naming the game. |
 | `analytics` | Your GoatCounter URL, or `""` to turn it off. |
-| `bracketSeason`, `bracketFinalFour` | March Madness settings. See the comment in the file. |
 | `colors` | Optional color overrides, e.g. `{ "--accent-gold": "#fa4616" }`. The names are at the top of `styles.css`. |
 
 Text on the pages that shows the show's name or players' nickname is filled in from these settings when the page loads. In the HTML it looks like `data-site-text="{name} Pick'em Headquarters"`. The plain text between the tags is just what shows for a split second before that happens.
 
 ### A few things outside config.js
 
-- **`admin.html`** has its own copy of the Supabase URL and key, plus its PIN, near the bottom (`SUPABASE_URL`, `SUPABASE_KEY`, `ADMIN_PIN`). Change all three.
-- **`links.html`** is a simple links page with the show's own links typed in. Edit it or delete it.
+- **`admin.html`** has its own copy of the Supabase URL and key near the bottom (`SUPABASE_URL`, `SUPABASE_KEY`). Change both.
 - **YouTube chapters:** "On the Pod" links only work if the show's episode descriptions list chapters, one per line, like `6:30 – Mizzou at Ole Miss`.
 
 ---
@@ -153,7 +150,7 @@ const SITE_SECTIONS = [
 ];
 ```
 
-With only one section left, the menu still shows as a single button. To remove it entirely, delete the `addSiteMenu` lines below the list. You can also delete the unused pages, such as `nflindex.html`, `nflmakepicks.html` and `nfl.js` for NFL, or `hoopsindex.html`, `hoopsmakepicks.html` and `hoops.js` for basketball (plus `hoopsMMBracket.html`, `hoopsMMPicks.html` and `hoopsMMBracket.js` if you don't want the March Madness bracket either).
+With only one section left, the menu still shows as a single button. To remove it entirely, delete the `addSiteMenu` lines below the list. You can also delete the unused pages, such as `nflindex.html`, `nflmakepicks.html` and `nfl.js` for NFL, or `hoopsindex.html`, `hoopsmakepicks.html` and `hoops.js` for basketball.
 
 ### No host picks
 
@@ -166,15 +163,7 @@ If the show's hosts don't make picks, set `hosts: []` in `config.js`. The host c
 
 ## 7. Each new season
 
-| File | What to change |
-|---|---|
-| `sec.js` | The season year in the ESPN addresses (`2026`) and `TOTAL_WEEKS`. Also the `year: 2026` passed to `teamstats`. |
-| `index.html` | The week options in the week dropdown (one `<option>` per week). |
-| `nfl.js` | The season year and `TOTAL_WEEKS`. |
-| `hoops.js` | `HOOPS_SEASON` (ESPN names a season by the year it ends, so 2026–27 is `2027`), `HOOPS_FIRST_MONDAY` and `TOTAL_WEEKS`. |
-| `config.js` | `headline` and the bracket settings. |
-
-Last season's picks stay in the database. Clear the picks tables in Supabase (Table Editor) if you want a fresh start.
+Nothing to change. The site works out the season from the date (`SEASON` in `common.js`), along with each sport's weeks. Last season's picks stay in the database, and the season picker at the top of the standings opens them.
 
 ---
 
@@ -188,7 +177,7 @@ The football and basketball pages are built around the SEC: ESPN's SEC group num
 
 - **Upload files with GitHub's "Add file → Upload files"** or edit them in place. Pasting a whole long file into the editor from a phone can silently cut it off. Compare the line count after saving.
 - **Upload `.js` and `.css` files first, then the `.html` files.** Uploading the pages first can briefly leave visitors with a new page and an old script.
-- **Bump the version tags** when a shared file changes. The HTML pages load files like `sec.js?v=23`, and raising the number makes phones fetch the new copy instead of a saved one.
+- **Bump `SITE_VERSION` in `load.js`** when a shared file changes. Every page loads its scripts and styles with that number on the end, and raising it makes phones fetch the new copies instead of saved ones.
 - Each upload triggers a short GitHub Pages rebuild. Uploading several files in a row can cancel the earlier builds, which shows as a red ✗ on those commits. That's harmless as long as the last one succeeds.
 
 ---
@@ -196,8 +185,6 @@ The football and basketball pages are built around the SEC: ESPN's SEC group num
 ## Good to know
 
 - **What the database allows.** Anyone can read picks. Submitting takes a signed-in account, under the name it claimed, one entry per name per week. Nobody can change or delete an entry from the website. Host picks can only be saved by an account whose confirmed email is in the `site_admins` table; add a row there to add an admin. Each entry is stamped with the database's own time when it arrives, and the leaderboard ignores any pick on a game that kicked off more than 15 minutes before that, even one sent around the page.
-- **The admin PIN is not real security**: it's in `admin.html` for anyone who reads the page's code. The admin page only reads, so that's all it protects.
 - **Weekly champions** are worked out from the picks, not stored: everyone tied for the most correct picks in a finished week gets a trophy badge for it.
-- **March Madness brackets don't use sign-in yet.** Anyone can still submit a bracket under any name.
 - **Free-tier limits:** Supabase allows 50,000 active users a month and 500,000 function calls a month, Resend 3,000 emails a month, YouTube 10,000 units a day, and CFBD 1,000 calls a month. Normal use stays far below all of them; the functions save their results to keep calls down.
 - **ESPN's feeds are public and unofficial.** They need no key and have no stated limits, but ESPN can change them without notice. If games suddenly stop showing, that's the first thing to check.

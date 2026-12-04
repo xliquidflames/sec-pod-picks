@@ -310,17 +310,6 @@ function weekClosest(hosts, games) {
   return best || { key: null, hosts: new Map() };
 }
 
-// A host's pick cell. Perfect cells wrap their content so it sits above the glow.
-function buildPickCellInner(pickText, scoreText, isLocked, isTriple) {
-  const inner = `
-    ${pickText}
-    ${scoreText ? `<span class="host-predicted-score">${scoreText}</span>` : ""}
-    ${isLocked ? '<span class="lock-badge lock-badge-compact">LOCK</span>' : ""}
-    ${isTriple ? '<span class="triple-perfect-badge">&#10024; Perfect &#10024;</span>' : ""}
-  `;
-  return isTriple ? `<span class="triple-perfect-content">${inner}</span>` : inner;
-}
-
 // Season records for the hosts, the Cousins consensus and the podium.
 function computeSeasonTotals() {
   const hostTotals = Object.fromEntries(SITE.hosts.map(h => [hostKey(h), [0, 0]]));

@@ -22,7 +22,7 @@ const SITE = {
 
   // More ways to reach accountHelp, shown on the sign-in page and in the
   // footer. contactForm sends messages through the "contact" Edge Function
-  // (supabase/contact.ts); set it to false until that's set up. "" hides one.
+  // ; set it to false until that's set up. "" hides one.
   contactEmail: "xLiquidFlames@gmail.com",
   contactX: "LiquidFlames",
   // The name to look for on Discord. The link goes to the server invite above.

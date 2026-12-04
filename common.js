@@ -692,10 +692,6 @@ function championWeeksHtml(name) {
 // The standings show just the logo; titles stay on the cards.
 const podiumLogoHtml = name => favoriteLogoHtml(playerFavorites[(name || "").toLowerCase()]);
 
-// Logo and titles after a player's name on a card.
-// Site rule: a player's favorite-team logo always goes before their name.
-const playerBadgesHtml = name => favoriteLogoHtml(playerFavorites[(name || "").toLowerCase()]) + championChipsHtml(name);
-
 // Top of an opened card: weeks won and how far back, kept off the
 // collapsed row so the list stays clean.
 function cardBadgesHtml(name, extra = "") {
