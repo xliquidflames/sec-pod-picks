@@ -52,18 +52,29 @@
     };
   }
 
-  async function teamPalette(sportKey, id) {
+  // The team's colors from ESPN: its own team page, or else the whole
+  // league's team list (the one the Playoffs tiles use).
+  const LISTS = { cfb: "?groups=80&limit=300", nfl: "", hoops: "?limit=500" };
+  async function espnJson(path) {
     for (const host of ["site.api.espn.com", "site.web.api.espn.com"]) {
       try {
-        const res = await fetch(`https://${host}/apis/site/v2/sports/${ESPN[sportKey]}/teams/${id}`);
-        if (!res.ok) continue;
-        const t = ((await res.json()) || {}).team || {};
-        const ok = c => /^[0-9a-f]{6}$/i.test(c || "") ? `#${c}` : null;
-        const c1 = ok(t.color), c2 = ok(t.alternateColor) || c1;
-        return c1 ? palette(c1, c2) : null;
+        const res = await fetch(`https://${host}/apis/site/v2/sports/${path}`);
+        if (res.ok) return await res.json();
       } catch (_) {}
     }
     return null;
+  }
+  async function teamPalette(sportKey, id) {
+    let t = ((await espnJson(`${ESPN[sportKey]}/teams/${id}`)) || {}).team;
+    if (!t || !t.color) {
+      const list = await espnJson(`${ESPN[sportKey]}/teams${LISTS[sportKey]}`);
+      const leagues = (list && list.sports && list.sports[0] && list.sports[0].leagues) || [];
+      t = leagues.flatMap(l => (l.teams || []).map(x => x.team)).find(x => x && String(x.id) === String(id));
+    }
+    const ok = c => /^[0-9a-f]{6}$/i.test((t && c) || "") ? `#${c}` : null;
+    const c1 = t && ok(t.color), c2 = t && (ok(t.alternateColor) || c1);
+    if (!c1) console.warn(`Team colors: ESPN didn't send colors for ${sportKey} team ${id}.`);
+    return c1 ? palette(c1, c2) : null;
   }
 
   // ---- Applying ----
