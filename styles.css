@@ -5433,11 +5433,11 @@ button.tourney-banner {
 
 /* The picks on a game card: their own gold-edged panel, so they stand
    apart from the game info above and the details below. */
-.gc-pickzone { margin: 0.75rem 0.6rem 0.6rem; border: 2px solid var(--accent-gold); border-radius: 12px; overflow: hidden; background: rgba(251, 191, 36, 0.07); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.gc-pickzone { margin: 0.75rem 0.6rem 0.6rem; border: 2px solid var(--accent-gold); border-radius: 12px; overflow: hidden; background: var(--bg-card); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .gc-pickzone-label { padding: 0.3rem 0.75rem; background: var(--accent-gold); color: #111; font-size: 0.68rem; font-weight: 900; letter-spacing: 1.5px; text-align: center; text-transform: uppercase; }
-.gc-pickzone .gc-picks { border-top: 0; background: rgba(251, 191, 36, 0.25); }
-.gc-pickzone .gc-pick, .gc-pickzone .gc-cousins { background: var(--bg-card); background: color-mix(in srgb, var(--bg-card) 93%, var(--accent-gold)); }
-.gc-pickzone .gc-cousins { border-top: 1px solid rgba(251, 191, 36, 0.25); }
+.gc-pickzone .gc-picks { border-top: 0; background: var(--border-color); }
+.gc-pickzone .gc-pick, .gc-pickzone .gc-cousins { background: var(--bg-card); }
+.gc-pickzone .gc-cousins { border-top: 1px solid var(--border-color); }
 .gc-pickzone .gc-host { color: var(--text-main); font-size: 0.75rem; font-weight: 800; }
 .gc-pickzone .gc-team { font-size: 1rem; }
 .gc-pick-logo { width: 34px; height: 34px; margin: 0.15rem 0; object-fit: contain; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.5)); }
@@ -5466,7 +5466,6 @@ button.tourney-banner {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--accent-gold);
   border-radius: 10px;
-  background: rgba(251, 191, 36, 0.12);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   color: var(--accent-gold);
   font-size: 1.05rem;
