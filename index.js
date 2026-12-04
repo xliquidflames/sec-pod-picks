@@ -607,6 +607,10 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   preloadDetails(games.map(g => g.eventId));
   // The SEC Championship and the postseason are a few games: details start open.
   if (activeWeek >= RW) toggleAllInlineDetails(true);
+  // The projected bracket only until the Playoff starts; then the Playoffs
+  // tab shows the real one.
+  const bracketTab = document.querySelector('.rank-tab[data-tab="bracket"]');
+  if (bracketTab) bracketTab.hidden = SEASON.past || activeWeek > RW;
 }
 
 // Each cousin's season so far: record by week, Lock of the Week record,

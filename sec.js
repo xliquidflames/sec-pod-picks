@@ -508,8 +508,8 @@ async function renderCfpRankings(body) {
     <div class="cfp-grid">${tiles}</div>`;
 }
 
-// The projected bracket from the committee's rankings (no longer shown:
-// the Playoffs tab shows the rankings themselves until the Playoff starts).
+// The projected bracket from the committee's rankings (the Bracket tab,
+// until the Playoff starts; then the Playoffs tab shows the real one).
 async function renderProjectedBracket(body) {
   body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
   let bracket;
@@ -556,7 +556,7 @@ async function renderProjectedBracket(body) {
     .map(t => `<div class="bk-game">${slot(t, t.rank)}</div>`).join("");
 
   body.innerHTML = `
-    <div class="rankings-caption">Projected bracket from the ${escapeHtml(bracket.title || "committee's rankings")}</div>
+    <div class="rankings-caption">If the playoffs were today, this is probably what the bracket would be.</div>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>
@@ -649,6 +649,7 @@ function showRankTab(tab) {
   panel.style.display = "";
   panel.innerHTML = `<div class="team-sched-note">Loading...</div>`;
   if (openRankTab === "cfp") renderCfpRankings(panel);
+  else if (openRankTab === "bracket") renderProjectedBracket(panel);
   else if (openRankTab === "top25") renderRankings(panel);
   else renderStandings(panel);
 }
