@@ -924,9 +924,9 @@ input[type="password"].form-field {
   font-size: 0.85rem;
 }
 
+/* A game in progress: a thicker gold border, no fill. */
 .schedule-row.live-row {
-  background: rgba(251, 191, 36, 0.15);
-  border-color: rgba(251, 191, 36, 0.4);
+  border: 2px solid var(--accent-gold);
 }
 
 .day-divider {
