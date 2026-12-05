@@ -5475,3 +5475,12 @@ button.tourney-banner {
   text-transform: uppercase;
 }
 .day-divider:first-child, .game-day:first-child { margin-top: 0.2rem; }
+
+/* Season standings host tiles: square with a drop shadow, like the week's
+   totals tiles in the Info Hub. */
+.host-season-strip { gap: 0.55rem; }
+.host-season-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; aspect-ratio: 1; min-width: 0; padding: 0.4rem 0.2rem; border-radius: 12px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.3); }
+.host-season-card .host-season-name { margin-bottom: 0; color: var(--text-main); font-size: 0.82rem; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-season-card .host-season-record { font-size: 1.25rem; line-height: 1.1; white-space: nowrap; }
+.host-season-card .host-season-record.long { font-size: 0.98rem; }
+.host-season-card .details-link { margin-top: 0.1rem; }
