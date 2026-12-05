@@ -34,7 +34,9 @@ document.getElementById("mainWeekSelect").innerHTML =
   document.getElementById("hostSeasonStrip").innerHTML =
     SITE.hosts.map((h, i) => card(h, `seasonHost${i}`, i)).join("") + card(SITE.players.many, "seasonPlayers", -1);
 
-  document.getElementById("weekRecords").innerHTML =
+  // (A browser holding an old copy of the page may not have the box.)
+  const weekRecords = document.getElementById("weekRecords");
+  if (weekRecords) weekRecords.innerHTML =
     SITE.hosts.map((h, i) => `<span class="week-record" id="thHost${i}">${h}</span>`).join("") +
     `<span class="week-record" id="thPlayers">${SITE.players.many}</span>`;
 })();
@@ -472,13 +474,17 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   const consensus = gradeCousinsConsensus(cousinRows, games);
 
   const header = (id, label, rec) => {
-    document.getElementById(id).innerHTML = `<span class="week-record-name">${label}</span><span class="host-header-score${`${rec.correct}-${rec.incorrect}`.length > 4 ? " long" : ""}">${rec.correct}-${rec.incorrect}</span>`;
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = `<span class="week-record-name">${label}</span><span class="host-header-score${`${rec.correct}-${rec.incorrect}`.length > 4 ? " long" : ""}">${rec.correct}-${rec.incorrect}</span>`;
   };
   setText("weekRecordsTitle", `${weekName(activeWeek)} Totals`);
   // The SEC Championship is one game: its pick tiles say it all.
   const oneGame = isTakeWeek(activeWeek);
-  document.getElementById("weekRecordsTitle").hidden = oneGame;
-  document.getElementById("weekRecords").hidden = oneGame;
+  ["weekRecordsTitle", "weekRecords"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = oneGame;
+  });
   SITE.hosts.forEach((name, i) => header(`thHost${i}`, name, hosts[i].record));
   // Seasons before the site: the column is that week's guest.
   const guests = GUEST_SEASON ? [...new Set(cousinRows.map(r => r.user_name))] : [];
