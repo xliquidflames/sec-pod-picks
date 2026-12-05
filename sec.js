@@ -452,6 +452,10 @@ async function projectBracket() {
 }
 
 // FBS team colors, for the committee rankings' tiles (once per visit).
+const SEC_COLORS = {
+  333: "9e1b32", 8: "9d2235", 2: "0c2340", 57: "0021a5", 61: "ba0c2f", 96: "0033a0", 99: "461d7c", 145: "13294b",
+  344: "660000", 142: "f1b82d", 201: "841617", 2579: "73000a", 2633: "ff8200", 251: "bf5700", 245: "500000", 238: "866d4b"
+};
 async function loadFbsColors() {
   if (infoCache.fbsColors) return infoCache.fbsColors;
   const colors = {};
@@ -463,6 +467,8 @@ async function loadFbsColors() {
     const leagues = (data.sports && data.sports[0] && data.sports[0].leagues) || [];
     leagues.forEach(l => (l.teams || []).forEach(({ team }) => { if (team && team.color) colors[String(team.id)] = team.color; }));
   } catch (e) {}
+  // ESPN's list sometimes leaves SEC teams out; their colors are known.
+  Object.entries(SEC_COLORS).forEach(([id, hex]) => { if (!/^[0-9a-f]{6}$/i.test(colors[id] || "")) colors[id] = hex; });
   return (infoCache.fbsColors = colors);
 }
 
