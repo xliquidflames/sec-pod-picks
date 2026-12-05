@@ -466,23 +466,27 @@ const voiceOf = name => ({ subj: name, take: "takes", tie: "ties", pull: "pulls"
 // ---- The week as compact rows ----
 // One row per game: the two teams and the score on the left, then each
 // host's pick as a logo (green ring right, red ring wrong) and the share of
-// Cousins on the team most of them picked. The header carries each one's
-// record for the week. Tapping a row opens its details under it.
+// Cousins on the team most of them picked. Picks are team-colored tiles
+// like the Playoffs rankings, with a check or an X once the game's final.
+// The week's records are the tiles above; a slim header names the columns.
+// Tapping a row opens its details under it.
 function renderGameRows(body, games, hosts, cousinRows, consensus, guests, closestOfWeek, liveMap, isLockActiveThisWeek) {
-  const rec = r => `${r.correct}-${r.incorrect}`;
-  const cols = `grid-template-columns: minmax(0, 2.3fr) repeat(${hosts.length + 1}, minmax(0, 1fr));`;
-  const cousinsName = guests.length === 1 ? escapeHtml(guests[0]) : SITE.players.many;
-  const head = `
-    <div class="gr-head" style="${cols}">
-      <span class="gr-head-week">${weekName(activeWeek)}</span>
-      ${hosts.map((h, i) => `<span><b>${SITE.hosts[i]}</b>${rec(h.record)}</span>`).join("")}
-      <span><b>${cousinsName}</b>${rec(consensus)}</span>
-    </div>`;
+  // The pick tiles line up under the week's record tiles above.
+  const cols = `grid-template-columns: repeat(${hosts.length + 1}, minmax(0, 1fr));`;
+  const head = "";
   const logoOf = (g, team) => g.teamLogos && g.teamLogos[normalizeTeam(team)];
+  // ESPN's logo for dark backgrounds, on the team's color (filled in once
+  // the colors load), falling back to the regular logo.
   const pickBubble = (g, team, cls, extra = "") => {
-    const logo = logoOf(g, team);
-    const inner = logo ? `<img src="${escapeHtml(logo)}" alt="" data-fixed-size>` : `<span class="gr-pick-text">${shortenPickDisplay(team)}</span>`;
-    return `<span class="gr-pick ${cls}" title="${escapeHtml(shortenPickDisplay(team))}">${inner}${extra}</span>`;
+    const logo = logoOf(g, team) || "";
+    const id = (logo.match(/\/500\/(\d+)\.png/) || [])[1] || "";
+    const dark = id ? logo.replace("/500/", "/500-dark/") : "";
+    const inner = logo
+      ? `<img src="${escapeHtml(dark || logo)}" alt="" data-fixed-size onerror="if(this.dataset.f){this.style.visibility='hidden'}else{this.dataset.f=1;this.src='${escapeHtml(logo)}'}">`
+      : `<span class="gr-pick-text">${shortenPickDisplay(team)}</span>`;
+    const mark = cls === "pick-correct" ? `<span class="gr-mark ok" aria-label="Right">&#10003;</span>`
+      : cls === "pick-incorrect" ? `<span class="gr-mark no" aria-label="Wrong">&#10007;</span>` : "";
+    return `<span class="gr-pick ${cls}" ${id ? `data-tid="${id}"` : ""} title="${escapeHtml(shortenPickDisplay(team))}">${inner}${extra}${mark}</span>`;
   };
   const teamLine = (g, name, logo, rank, score, won) => `
     <div class="gr-team ${g.isFinal && !won ? "lost" : ""}">
@@ -500,7 +504,7 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     const started = g.awayScore !== null && g.awayScore !== undefined;
     const cells = hosts.map(({ picks, scores }, i) => {
       const pick = getMatchedUserPick(picks, g);
-      if (!pick) return `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span></div>`;
+      if (!pick) return `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span><span class="gr-guess"></span></div>`;
       const s = scores[g.matchupKey] || scores[g.id] || scores[String(g.id)];
       const scoreText = (!s || s.teamA === undefined || s.teamB === undefined || s.teamA === "") ? ""
         : teamAIsAway ? `${s.teamA}-${s.teamB}` : `${s.teamB}-${s.teamA}`;
@@ -510,7 +514,7 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
       const badge = perfect ? `<span class="gr-badge" title="Perfect">&#10024;</span>`
         : closest.has(i) ? `<span class="gr-badge" title="Closest score of the week${closest.get(i) ? `: off by ${closest.get(i)}` : ""}">&#127919;</span>`
         : isLock ? `<span class="gr-badge gr-lock" title="Lock of the week">&#128274;</span>` : "";
-      return `<div class="gr-cell">${pickBubble(g, pick, cls, badge)}${scoreText ? `<span class="gr-guess">${scoreText}</span>` : ""}</div>`;
+      return `<div class="gr-cell">${pickBubble(g, pick, cls, badge)}<span class="gr-guess">${scoreText}</span></div>`;
     }).join("");
     const majority = computeMajorityPick(cousinRows, g);
     const cousinCls = majority ? getPickClass(majority.team, g, activeWeek) : "pick-pending";
@@ -520,18 +524,26 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     const live = liveMap[g.matchupKey] || liveMap[g.id];
     html += `
       <article class="game-card gr${live ? " live-game-row" : ""}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
-        <div class="gr-main" style="${cols}" ${g.eventId ? `onclick="if (!event.target.closest('button, a, [data-team-id]')) this.querySelector('.gr-chev').click()"` : ""}>
+        <div class="gr-main" ${g.eventId ? `onclick="if (!event.target.closest('button, a, [data-team-id]')) this.querySelector('.gr-chev').click()"` : ""}>
           <div class="gr-game">
-            ${teamLine(g, g.awayName, g.awayLogo, g.awayRank, g.awayScore, g.awayWon)}
-            ${teamLine(g, g.homeName, g.homeLogo, g.homeRank, g.homeScore, g.homeWon)}
-            <div class="gr-status">${status}${g.eventId ? ` <button type="button" class="details-link gr-chev" aria-label="Details" onclick="toggleInlineDetails(this, '${g.eventId}')">&#9662;</button>` : ""}</div>
+            <div class="gr-teams">
+              ${teamLine(g, g.awayName, g.awayLogo, g.awayRank, g.awayScore, g.awayWon)}
+              ${teamLine(g, g.homeName, g.homeLogo, g.homeRank, g.homeScore, g.homeWon)}
+            </div>
+            <div class="gr-status">${status}${g.eventId ? `<button type="button" class="details-link gr-chev" aria-label="Details" onclick="toggleInlineDetails(this, '${g.eventId}')">&#9662;</button>` : ""}</div>
           </div>
-          ${cells}
-          ${cousins}
+          <div class="gr-picks" style="${cols}">
+            ${cells}
+            ${cousins}
+          </div>
         </div>
       </article>`;
   });
   body.innerHTML = html || `<p class="game-cards-note">No games this week.</p>`;
+  loadFbsColors().then(colors => body.querySelectorAll(".gr-pick[data-tid]").forEach(el => {
+    const hex = colors[el.dataset.tid];
+    if (/^[0-9a-f]{6}$/i.test(hex || "")) el.style.setProperty("--tile", `#${hex}`);
+  })).catch(() => {});
 }
 
 function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
@@ -569,10 +581,6 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   // Every week but the SEC Championship: one compact row per game.
   const compact = !oneGame;
   hostBody.classList.toggle("game-rows", compact);
-  ["weekRecordsTitle", "weekRecords"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el && compact) el.hidden = true;
-  });
   if (compact) {
     renderGameRows(hostBody, games, hosts, cousinRows, consensus, guests, closestOfWeek, liveMap, isLockActiveThisWeek);
   }

@@ -5487,38 +5487,35 @@ button.tourney-banner {
 
 /* ---- The week as compact rows (index.js renderGameRows) ---- */
 .game-cards.game-rows { display: block; }
-.gr-head { display: grid; align-items: end; gap: 4px; padding: 0 0.55rem 0.5rem; text-align: center; }
-.gr-head span { display: flex; flex-direction: column; align-items: center; min-width: 0; color: var(--accent-gold); font-size: 1rem; font-weight: 900; line-height: 1.15; }
-.gr-head b { color: var(--text-main); font-size: 0.68rem; white-space: nowrap; }
-.gr-head .gr-head-week { align-items: flex-start; justify-content: flex-end; color: var(--text-main); font-size: 0.72rem; letter-spacing: 1px; text-align: left; text-transform: uppercase; }
-.gr-day { display: flex; align-items: center; gap: 0.6rem; margin: 0.85rem 0.3rem 0.45rem; color: var(--accent-gold); font-size: 0.72rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+.gr-day { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0.3rem 0.5rem; color: var(--accent-gold); font-size: 0.85rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
 .gr-day::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
-.game-card.gr { margin: 0 0 0.45rem; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); overflow: hidden; }
+.game-card.gr { margin: 0 0 0.55rem; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); overflow: hidden; }
 .game-card.gr.live-game-row { border: 2px solid var(--accent-gold); }
-.gr-main { display: grid; align-items: center; gap: 3px; padding: 0.5rem 0.5rem; cursor: pointer; }
-.gr-game { display: grid; gap: 2px; min-width: 0; }
-.gr-team { display: flex; align-items: center; gap: 0.3rem; min-width: 0; font-size: 0.78rem; font-weight: 700; }
-.gr-team img, .gr-nologo { flex: none; width: 16px; height: 16px; object-fit: contain; }
+.gr-main { display: grid; gap: 0.6rem; padding: 0.65rem 0.75rem 0.75rem; cursor: pointer; }
+.gr-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-width: 0; }
+.gr-teams { display: grid; gap: 4px; min-width: 0; }
+.gr-team { display: flex; align-items: center; gap: 0.35rem; min-width: 0; font-size: 1rem; font-weight: 800; }
+.gr-team img, .gr-nologo { flex: none; width: 22px; height: 22px; object-fit: contain; }
 .gr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gr-name small { color: var(--accent-gold); font-size: 0.68rem; }
-.gr-pts { margin-left: auto; padding-left: 0.25rem; font-size: 0.85rem; font-weight: 900; }
-.gr-team.lost { color: #94a3b8; }
-.gr-team.lost img { opacity: 0.5; }
-.gr-status { display: flex; align-items: center; gap: 0.3rem; overflow: hidden; color: #94a3b8; font-size: 0.66rem; font-weight: 700; white-space: nowrap; }
-.gr-chev { margin-left: auto; padding: 0 0.2rem; border: 0; background: none; color: var(--accent-gold); font-size: 0.8rem; cursor: pointer; }
-.gr-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
-.gr-pick { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #475569; border-radius: 50%; background: var(--bg-card-alt); }
-.gr-pick img { width: 21px; height: 21px; object-fit: contain; }
-.gr-pick-text { overflow: hidden; font-size: 0.55rem; font-weight: 800; text-align: center; }
-.gr-pick.pick-correct { border-color: var(--success); box-shadow: 0 0 8px rgba(74, 222, 128, 0.35); }
-.gr-pick.pick-incorrect { border-color: var(--danger); opacity: 0.45; }
-.gr-pick.pick-none { border-style: dashed; color: #64748b; font-size: 0.8rem; }
-.gr-badge { position: absolute; top: -6px; right: -8px; font-size: 0.72rem; line-height: 1; }
-.gr-guess { color: #cbd5e1; font-size: 0.62rem; font-weight: 800; white-space: nowrap; }
+.gr-name small { color: var(--accent-gold); font-size: 0.8rem; }
+.gr-pts { margin-left: auto; padding-left: 0.3rem; font-size: 1.1rem; font-weight: 900; }
+.gr-team.lost .gr-name, .gr-team.lost .gr-pts { color: #94a3b8; }
+.gr-status { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; max-width: 9rem; color: #94a3b8; font-size: 0.8rem; font-weight: 700; text-align: right; }
+.gr-chev { padding: 0 0.2rem; border: 0; background: none; color: var(--accent-gold); font-size: 0.9rem; cursor: pointer; }
+.gr-picks { display: grid; gap: 0.55rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color); }
+.gr-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; }
+.gr-pick { --tile: #334155; position: relative; display: flex; align-items: center; justify-content: center; width: min(100%, 58px); aspect-ratio: 1; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9px; background: var(--tile); background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, white), color-mix(in srgb, var(--tile) 72%, black)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35); }
+.gr-pick img { width: 70%; height: 70%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.gr-pick-text { overflow: hidden; padding: 0 2px; font-size: 0.6rem; font-weight: 800; text-align: center; }
+.gr-pick.pick-none { --tile: #1e293b; border-style: dashed; color: #64748b; font-size: 0.9rem; box-shadow: none; }
+.gr-mark { position: absolute; right: -6px; bottom: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid var(--bg-card); border-radius: 50%; color: #fff; font-size: 0.72rem; font-weight: 900; line-height: 1; }
+.gr-mark.ok { background: #16a34a; }
+.gr-mark.no { background: #dc2626; }
+.gr-badge { position: absolute; top: -7px; right: -7px; font-size: 0.85rem; line-height: 1; }
+.gr-guess { min-height: 1.1em; color: #cbd5e1; font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
 .gr-guess.pick-correct, .gr-guess.pick-incorrect { font-weight: 900; }
 .game-card.gr .inline-details-row { border-top: 1px solid var(--border-color); }
 @media (min-width: 700px) {
-  .gr-team { font-size: 0.95rem; }
-  .gr-pick { width: 42px; height: 42px; }
-  .gr-pick img { width: 28px; height: 28px; }
+  .gr-pick { width: 64px; }
+  .gr-team { font-size: 1.1rem; }
 }
