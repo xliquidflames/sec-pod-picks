@@ -41,6 +41,25 @@ document.getElementById("mainWeekSelect").innerHTML =
     `<span class="week-record" id="thPlayers">${SITE.players.many}</span>`;
 })();
 
+// The week's record tiles stick under the site menu while its games scroll
+// by, shrinking to a slim bar once they're pinned.
+(function stickyWeekRecords() {
+  const bar = document.getElementById("weekRecordsBar");
+  if (!bar) return;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const nav = document.querySelector(".site-nav");
+    const top = nav ? nav.getBoundingClientRect().bottom : 0;
+    bar.style.top = `${Math.max(0, Math.round(top))}px`;
+    bar.classList.toggle("stuck", bar.getBoundingClientRect().top <= top + 1 && bar.offsetParent !== null && window.scrollY > 0);
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
+  queue();
+})();
+
 // Team schedules highlight the week being shown and place games by date.
 scheduleOptions.currentWeek = () => activeWeek;
 scheduleOptions.weekWindows = getWeekWindows;
