@@ -78,7 +78,7 @@ function toggleInlineDetails(btn, eventId) {
   if (open) {
     open.remove();
     card.classList.remove("details-open");
-    btn.innerHTML = chevron ? "&#9662;" : "Details &#9662;";
+    btn.innerHTML = chevron ? "Details+" : "Details &#9662;";
     return;
   }
   const row = document.createElement("div");
@@ -91,7 +91,7 @@ function toggleInlineDetails(btn, eventId) {
   };
   card.appendChild(row);
   card.classList.add("details-open");
-  btn.innerHTML = chevron ? "&#9652;" : "Hide &#9652;";
+  btn.innerHTML = chevron ? "Details&minus;" : "Hide &#9652;";
   renderGameDetails(row.querySelector(".inline-details"), eventId);
 }
 
@@ -539,22 +539,23 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     const cousinCls = majority ? getPickClass(majority.team, g, activeWeek) : "pick-pending";
     const cousins = !majority ? `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span></div>`
       : `<div class="gr-cell">${pickBubble(g, majority.team, cousinCls)}${GUEST_SEASON ? "" : `<span class="gr-guess ${cousinCls}">${majority.percentage}%</span>`}</div>`;
-    const status = started ? (g.statusText || "") : [g.statusText, g.lineText].filter(Boolean).join(" · ");
+    const status = g.isFinal ? "" : started ? (g.statusText || "") : [g.statusText, g.lineText].filter(Boolean).join(" · ");
     const live = liveMap[g.matchupKey] || liveMap[g.id];
     html += `
       <article class="game-card gr${live ? " live-game-row" : ""}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
         <div class="gr-main" ${g.eventId ? `onclick="if (!event.target.closest('button, a, [data-team-id]')) this.querySelector('.gr-chev').click()"` : ""}>
-          <div class="gr-game">
+          <div class="gr-game${status ? "" : " no-status"}">
             <div class="gr-teams">
               ${teamLine(g, g.awayName, g.awayLogo, g.awayRank, g.awayScore, g.awayWon)}
               ${teamLine(g, g.homeName, g.homeLogo, g.homeRank, g.homeScore, g.homeWon)}
             </div>
-            <div class="gr-status">${status}${g.eventId ? `<button type="button" class="details-link gr-chev" aria-label="Details" onclick="toggleInlineDetails(this, '${g.eventId}')">&#9662;</button>` : ""}</div>
+            <div class="gr-status">${status}</div>
           </div>
           <div class="gr-picks" style="${cols}">
             ${cells}
             ${cousins}
           </div>
+          ${g.eventId ? `<button type="button" class="details-link gr-chev" onclick="toggleInlineDetails(this, '${g.eventId}')">Details+</button>` : ""}
         </div>
       </article>`;
   });
