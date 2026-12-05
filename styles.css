@@ -5492,13 +5492,15 @@ button.tourney-banner {
 .game-card.gr { margin: 0 0 0.55rem; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); overflow: hidden; }
 .game-card.gr.live-game-row { border: 2px solid var(--accent-gold); }
 .gr-main { display: grid; gap: 0.6rem; padding: 0.65rem 0.75rem 0.75rem; cursor: pointer; }
-.gr-game { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-width: 0; }
-.gr-teams { display: grid; gap: 4px; min-width: 0; }
-.gr-team { display: flex; align-items: center; gap: 0.35rem; min-width: 0; font-size: 1rem; font-weight: 800; }
+.gr-game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(5.5rem, 1fr); align-items: center; gap: 0.75rem; min-width: 0; }
+.gr-game > .gr-teams { grid-column: 2; }
+.gr-game > .gr-status { grid-column: 3; justify-self: end; }
+.gr-teams { display: grid; grid-template-columns: 22px minmax(0, auto) auto; justify-content: center; align-items: center; gap: 4px 0.35rem; min-width: 0; }
+.gr-team { display: contents; font-size: 1rem; font-weight: 800; }
 .gr-team img, .gr-nologo { flex: none; width: 22px; height: 22px; object-fit: contain; }
 .gr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-name small { color: var(--accent-gold); font-size: 0.8rem; }
-.gr-pts { margin-left: auto; padding-left: 0.3rem; font-size: 1.1rem; font-weight: 900; }
+.gr-pts { padding-left: 0.6rem; text-align: right; font-size: 1.1rem; font-weight: 900; }
 .gr-team.lost .gr-name, .gr-team.lost .gr-pts { color: #94a3b8; }
 .gr-status { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; max-width: 9rem; color: #94a3b8; font-size: 0.8rem; font-weight: 700; text-align: right; }
 .gr-chev { padding: 0 0.2rem; border: 0; background: none; color: var(--accent-gold); font-size: 0.9rem; cursor: pointer; }
@@ -5523,9 +5525,9 @@ button.tourney-banner {
 /* The week's record tiles: pinned under the site menu while the games
    scroll (index.js stickyWeekRecords), slimmer once pinned. */
 .week-records-bar { position: sticky; top: 0; z-index: 20; margin: 0 -0.4rem; padding: 0 0.4rem; background: var(--bg-card); transition: box-shadow 0.15s; }
-.week-records-bar.stuck { padding-top: 0.45rem; box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.6); }
+.week-records-bar.stuck { padding-top: 0.45rem; padding-bottom: 0.5rem; box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.6); }
 .week-records-bar.stuck .week-records-title { display: none; }
-.week-records-bar.stuck .week-records { margin-bottom: 0.5rem; }
+.week-records-bar.stuck .week-records { margin-bottom: 0; }
 .week-records-bar.stuck .week-record { aspect-ratio: auto; padding: 0.3rem 0.2rem; gap: 0; }
 .week-records-bar.stuck .week-record-name { font-size: 0.72rem; }
 .week-records-bar.stuck .host-header-score { font-size: 1.25rem; }

@@ -511,7 +511,7 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     <div class="gr-team ${g.isFinal && !won ? "lost" : ""}">
       ${logo ? `<img src="${escapeHtml(logo)}" alt="" data-fixed-size>` : `<span class="gr-nologo"></span>`}
       <span class="gr-name">${shortenPickDisplay(name)}${rank ? ` <small>#${rank}</small>` : ""}</span>
-      ${score !== null && score !== undefined ? `<span class="gr-pts">${score}</span>` : ""}
+      <span class="gr-pts">${score !== null && score !== undefined ? score : ""}</span>
     </div>`;
 
   let html = head;
