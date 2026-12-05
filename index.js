@@ -171,6 +171,15 @@ async function fetchEspnSchedule(week) {
 
       // One short line under the logos: kickoff time before the game,
       // otherwise each team's score under its logo with the status between.
+      // Kickoff and channel, kept for the row's info line all game long.
+      let kickText = "";
+      if (comp.date) {
+        const kick = new Date(comp.date);
+        const time = `${kick.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          .replace(":00", "").replace(/\s+/g, "")} ${tzAbbr(kick)}`.trim();
+        const tv = shortNetwork(comp);
+        kickText = tv ? `${time} on ${tv}` : time;
+      }
       let detail = "TBD", statusText = "TBD";
       if (isFinal || isLive) {
         const st = comp.status || {};
@@ -248,6 +257,7 @@ async function fetchEspnSchedule(week) {
         homeWon: isFinal && home.winner === true,
         statusText,
         whereText,
+        kickText,
         cityText: city,
         weatherText,
         lineText
@@ -542,13 +552,14 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     const cousinCls = majority ? getPickClass(majority.team, g, activeWeek) : "pick-pending";
     const cousins = !majority ? `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span></div>`
       : `<div class="gr-cell">${pickBubble(g, majority.team, cousinCls)}${GUEST_SEASON ? "" : `<span class="gr-guess ${cousinCls}">${majority.percentage}%</span>`}</div>`;
-    // Under the row, one line: kickoff and channel (or the quarter), the
-    // line, the forecast and the city; once it's final, just the city.
+    // Under the row, one line: the quarter while it's on, then kickoff and
+    // channel, the line, the forecast and the city, whatever the game's state.
     const live = liveMap[g.matchupKey] || liveMap[g.id];
     const meta = [
-      g.isFinal ? "" : started ? `<b class="gr-live">${g.statusText || ""}</b>` : g.statusText,
-      started ? "" : g.lineText,
-      started ? "" : g.weatherText,
+      started && !g.isFinal ? `<b class="gr-live">${g.statusText || ""}</b>` : "",
+      g.kickText || (started ? "" : g.statusText),
+      g.lineText,
+      g.weatherText,
       g.cityText ? `<span class="gr-city">&#128205; ${escapeHtml(g.cityText)}</span>` : ""
     ].filter(Boolean).map(m => `<span class="gr-bit">${m}</span>`).join('<span class="gr-sep">&middot;</span>');
     html += `
