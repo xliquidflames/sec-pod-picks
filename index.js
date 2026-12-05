@@ -37,6 +37,7 @@ document.getElementById("mainWeekSelect").innerHTML =
   // (A browser holding an old copy of the page may not have the box.)
   const weekRecords = document.getElementById("weekRecords");
   if (weekRecords) weekRecords.innerHTML =
+    `<span class="week-records-label" id="weekRecordsLabel"></span>` +
     SITE.hosts.map((h, i) => `<span class="week-record" id="thHost${i}">${h}</span>`).join("") +
     `<span class="week-record" id="thPlayers">${SITE.players.many}</span>`;
 })();
@@ -239,12 +240,15 @@ async function fetchEspnSchedule(week) {
         homeIsSec,
         awayScore,
         homeScore,
+        awayAbbr: (away.team && away.team.abbreviation) || "",
+        homeAbbr: (home.team && home.team.abbreviation) || "",
         awayRank: rankOf(away),
         homeRank: rankOf(home),
         awayWon: isFinal && away.winner === true,
         homeWon: isFinal && home.winner === true,
         statusText,
         whereText,
+        cityText: city,
         weatherText,
         lineText
       };
@@ -490,8 +494,6 @@ const voiceOf = name => ({ subj: name, take: "takes", tie: "ties", pull: "pulls"
 // The week's records are the tiles above; a slim header names the columns.
 // Tapping a row opens its details under it.
 function renderGameRows(body, games, hosts, cousinRows, consensus, guests, closestOfWeek, liveMap, isLockActiveThisWeek) {
-  // The pick tiles line up under the week's record tiles above.
-  const cols = `grid-template-columns: repeat(${hosts.length + 1}, minmax(0, 1fr));`;
   const head = "";
   const logoOf = (g, team) => g.teamLogos && g.teamLogos[normalizeTeam(team)];
   // ESPN's logo for dark backgrounds, on the team's color (filled in once
@@ -507,10 +509,11 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
       : cls === "pick-incorrect" ? `<span class="gr-mark no" aria-label="Wrong">&#10007;</span>` : "";
     return `<span class="gr-pick ${cls}" ${id ? `data-tid="${id}"` : ""} title="${escapeHtml(shortenPickDisplay(team))}">${inner}${extra}${mark}</span>`;
   };
-  const teamLine = (g, name, logo, rank, score, won) => `
+  // ESPN's short name (UF, FSU) so the game fits beside the picks.
+  const teamLine = (g, name, abbr, logo, rank, score, won) => `
     <div class="gr-team ${g.isFinal && !won ? "lost" : ""}">
       ${logo ? `<img src="${escapeHtml(logo)}" alt="" data-fixed-size>` : `<span class="gr-nologo"></span>`}
-      <span class="gr-name">${shortenPickDisplay(name)}${rank ? ` <small>#${rank}</small>` : ""}</span>
+      <span class="gr-name" title="${escapeHtml(shortenPickDisplay(name))}">${escapeHtml(abbr || shortenPickDisplay(name))}${rank ? `<small>${rank}</small>` : ""}</span>
       <span class="gr-pts">${score !== null && score !== undefined ? score : ""}</span>
     </div>`;
 
@@ -539,23 +542,30 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     const cousinCls = majority ? getPickClass(majority.team, g, activeWeek) : "pick-pending";
     const cousins = !majority ? `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span></div>`
       : `<div class="gr-cell">${pickBubble(g, majority.team, cousinCls)}${GUEST_SEASON ? "" : `<span class="gr-guess ${cousinCls}">${majority.percentage}%</span>`}</div>`;
-    const status = g.isFinal ? "" : started ? (g.statusText || "") : [g.statusText, g.lineText].filter(Boolean).join(" · ");
+    // Under the row, one line: kickoff and channel (or the quarter), the
+    // line, the forecast and the city; once it's final, just the city.
     const live = liveMap[g.matchupKey] || liveMap[g.id];
+    const meta = [
+      g.isFinal ? "" : started ? `<b class="gr-live">${g.statusText || ""}</b>` : g.statusText,
+      started ? "" : g.lineText,
+      started ? "" : g.weatherText,
+      g.cityText ? `<span class="gr-city">&#128205; ${escapeHtml(g.cityText)}</span>` : ""
+    ].filter(Boolean).map(m => `<span class="gr-bit">${m}</span>`).join('<span class="gr-sep">&middot;</span>');
     html += `
       <article class="game-card gr${live ? " live-game-row" : ""}" data-teams="${[g.teamA, g.teamB].map(normalizeTeam).join("|")}">
         <div class="gr-main" ${g.eventId ? `onclick="if (!event.target.closest('button, a, [data-team-id]')) this.querySelector('.gr-chev').click()"` : ""}>
-          <div class="gr-game${status ? "" : " no-status"}">
+          <div class="gr-row">
             <div class="gr-teams">
-              ${teamLine(g, g.awayName, g.awayLogo, g.awayRank, g.awayScore, g.awayWon)}
-              ${teamLine(g, g.homeName, g.homeLogo, g.homeRank, g.homeScore, g.homeWon)}
+              ${teamLine(g, g.awayName, g.awayAbbr, g.awayLogo, g.awayRank, g.awayScore, g.awayWon)}
+              ${teamLine(g, g.homeName, g.homeAbbr, g.homeLogo, g.homeRank, g.homeScore, g.homeWon)}
             </div>
-            <div class="gr-status">${status}</div>
-          </div>
-          <div class="gr-picks" style="${cols}">
             ${cells}
             ${cousins}
           </div>
-          ${g.eventId ? `<button type="button" class="details-link gr-chev" onclick="toggleInlineDetails(this, '${g.eventId}')">Details+</button>` : ""}
+          <div class="gr-foot">
+            <span class="gr-meta">${meta}</span>
+            ${g.eventId ? `<button type="button" class="details-link gr-chev" onclick="toggleInlineDetails(this, '${g.eventId}')">Details+</button>` : ""}
+          </div>
         </div>
       </article>`;
   });
@@ -583,6 +593,8 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
     el.innerHTML = `<span class="week-record-name">${label}</span><span class="host-header-score${`${rec.correct}-${rec.incorrect}`.length > 4 ? " long" : ""}">${rec.correct}-${rec.incorrect}</span>`;
   };
   setText("weekRecordsTitle", `${weekName(activeWeek)} Totals`);
+  const label = document.getElementById("weekRecordsLabel");
+  if (label) label.innerHTML = `${weekName(activeWeek)}<small>Totals</small>`;
   // The SEC Championship is one game: its pick tiles say it all.
   const oneGame = isTakeWeek(activeWeek);
   ["weekRecordsTitle", "weekRecords"].forEach(id => {

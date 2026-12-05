@@ -5491,45 +5491,55 @@ button.tourney-banner {
 .gr-day::after { content: ""; flex: 1; height: 1px; background: var(--border-color); }
 .game-card.gr { margin: 0 0 0.55rem; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); overflow: hidden; }
 .game-card.gr.live-game-row { border: 2px solid var(--accent-gold); }
-.gr-main { display: grid; gap: 0.6rem; padding: 0.65rem 0.75rem 0.75rem; cursor: pointer; }
-.gr-game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(5.5rem, 1fr); align-items: center; gap: 0.75rem; min-width: 0; }
-.gr-game > .gr-teams { grid-column: 2; }
-.gr-game.no-status { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); }
-.gr-game > .gr-status { grid-column: 3; justify-self: end; }
-.gr-teams { display: grid; grid-template-columns: 22px minmax(0, auto) auto; justify-content: center; align-items: center; gap: 4px 0.35rem; min-width: 0; }
-.gr-team { display: contents; font-size: 1rem; font-weight: 800; }
-.gr-team img, .gr-nologo { flex: none; width: 22px; height: 22px; object-fit: contain; }
+/* One grid for the sticky totals and every game row: the game, then a
+   column per host and the Cousins. */
+.week-records-bar, .game-rows { --gr-cols: minmax(0, 1fr) repeat(4, 44px); --gr-gap: 0.4rem; --gr-pad: calc(0.6rem + 1px); }
+.gr-main { padding: 0.55rem 0.6rem 0.4rem; cursor: pointer; }
+.gr-row { display: grid; grid-template-columns: var(--gr-cols); gap: var(--gr-gap); align-items: center; }
+.gr-teams { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0.45rem 0.3rem; min-width: 0; }
+.gr-team { display: contents; font-size: 0.95rem; font-weight: 800; }
+.gr-team img, .gr-nologo { flex: none; width: 20px; height: 20px; object-fit: contain; }
 .gr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gr-name small { color: var(--accent-gold); font-size: 0.8rem; }
-.gr-pts { padding-left: 0.6rem; text-align: right; font-size: 1.1rem; font-weight: 900; }
+.gr-name small { margin-left: 0.2rem; color: var(--accent-gold); font-size: 0.68rem; vertical-align: 0.15em; }
+.gr-pts { padding-left: 0.15rem; text-align: right; font-size: 1rem; font-weight: 900; }
 .gr-team.lost .gr-name, .gr-team.lost .gr-pts { color: #94a3b8; }
-.gr-status { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; max-width: 9rem; color: #94a3b8; font-size: 0.8rem; font-weight: 700; text-align: right; }
-.gr-chev { justify-self: center; margin-top: 0.15rem; padding: 0.2rem 0.6rem; border: 0; background: none; color: var(--accent-gold); font-size: 0.9rem; font-weight: 800; text-transform: none; letter-spacing: 0; cursor: pointer; }
-.gr-picks { display: grid; gap: 0.55rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color); }
+.gr-foot { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.gr-meta { flex: 1; min-width: 0; color: #94a3b8; font-size: 0.74rem; font-weight: 700; line-height: 1.5; }
+.gr-meta .weather-chip { display: inline; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; }
+.gr-sep { margin: 0 0.3rem; opacity: 0.6; }
+.gr-live { color: var(--accent-gold); }
+.gr-bit { white-space: nowrap; }
+.gr-chev { flex: none; padding: 0.15rem 0 0.15rem 0.4rem; border: 0; background: none; color: var(--accent-gold); font-size: 0.8rem; font-weight: 800; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .gr-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; }
-.gr-pick { --tile: #334155; position: relative; display: flex; align-items: center; justify-content: center; width: min(100%, 58px); aspect-ratio: 1; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9px; background: var(--tile); background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, white), color-mix(in srgb, var(--tile) 72%, black)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35); }
+.gr-pick { --tile: #334155; position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9px; background: var(--tile); background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, white), color-mix(in srgb, var(--tile) 72%, black)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35); }
 .gr-pick img { width: 70%; height: 70%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
 .gr-pick-text { overflow: hidden; padding: 0 2px; font-size: 0.6rem; font-weight: 800; text-align: center; }
 .gr-pick.pick-none { --tile: #1e293b; border-style: dashed; color: #64748b; font-size: 0.9rem; box-shadow: none; }
-.gr-mark { position: absolute; right: -6px; bottom: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid var(--bg-card); border-radius: 50%; color: #fff; font-size: 0.72rem; font-weight: 900; line-height: 1; }
+.gr-mark { position: absolute; right: -5px; bottom: -5px; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 2px solid var(--bg-card); border-radius: 50%; color: #fff; font-size: 0.72rem; font-weight: 900; line-height: 1; }
 .gr-mark.ok { background: #16a34a; }
 .gr-mark.no { background: #dc2626; }
 .gr-badge { position: absolute; top: -7px; right: -7px; font-size: 0.85rem; line-height: 1; }
-.gr-guess { min-height: 1.1em; color: #cbd5e1; font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+.gr-guess { min-height: 1.1em; color: #cbd5e1; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .gr-guess.pick-correct, .gr-guess.pick-incorrect { font-weight: 900; }
 .game-card.gr .inline-details-row { border-top: 1px solid var(--border-color); }
 @media (min-width: 700px) {
-  .gr-pick { width: 64px; }
-  .gr-team { font-size: 1.1rem; }
+  .week-records-bar, .game-rows { --gr-cols: minmax(0, 1fr) repeat(4, 60px); --gr-gap: 0.6rem; }
+  .gr-team { font-size: 1.05rem; }
+  .gr-guess { font-size: 0.85rem; }
 }
 
 /* The week's record tiles: pinned under the site menu while the games
    scroll (index.js stickyWeekRecords), slimmer once pinned. */
 .week-records-bar { position: sticky; top: 0; z-index: 20; margin: 0 -0.4rem; padding: 0 0.4rem; background: var(--bg-card); transition: box-shadow 0.15s; }
 .week-records-bar.stuck { padding-top: 0.45rem; padding-bottom: 0.5rem; box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.6); }
-.week-records-bar.stuck .week-records-title { display: none; }
 .week-records-bar.stuck .week-records { margin-bottom: 0; }
-.week-records-bar.stuck .week-record { aspect-ratio: auto; padding: 0.3rem 0.2rem; gap: 0; }
-.week-records-bar.stuck .week-record-name { font-size: 0.72rem; }
-.week-records-bar.stuck .host-header-score { font-size: 1.25rem; }
-.week-records-bar.stuck .host-header-score.long { font-size: 1.05rem; }
+
+/* The totals line up over the pick columns; the first cell names the week. */
+.week-records-bar .week-records { grid-template-columns: var(--gr-cols); gap: var(--gr-gap); padding: 0 var(--gr-pad); }
+.week-records-label { display: flex; flex-direction: column; justify-content: center; min-width: 0; color: var(--text-main); font-size: 0.95rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1.15; }
+.week-records-label small { color: var(--text-muted); font-size: 0.7rem; letter-spacing: 1.5px; }
+.week-records-bar .week-record { aspect-ratio: auto; gap: 0.1rem; padding: 0.35rem 0; border-radius: 10px; }
+.week-records-bar .week-record-name { font-size: 0.62rem; letter-spacing: -0.2px; text-overflow: clip; }
+.week-records-bar .week-record .host-header-score { font-size: 1.1rem; }
+.week-records-bar .week-record .host-header-score.long { font-size: 0.85rem; }
+.week-records-title { display: none; }
