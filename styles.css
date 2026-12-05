@@ -5493,15 +5493,15 @@ button.tourney-banner {
 .game-card.gr.live-game-row { border: 2px solid var(--accent-gold); }
 /* One grid for the sticky totals and every game row: the game, then a
    column per host and the Cousins. */
-.week-records-bar, .game-rows { --gr-cols: minmax(0, 1fr) repeat(4, 44px); --gr-gap: 0.4rem; --gr-pad: calc(0.6rem + 1px); }
+.week-records-bar, .game-rows { --gr-cols: minmax(0, 1fr) repeat(4, 42px); --gr-gap: 0.35rem; --gr-pad: calc(0.6rem + 1px); }
 .gr-main { padding: 0.55rem 0.6rem 0.4rem; cursor: pointer; }
 .gr-row { display: grid; grid-template-columns: var(--gr-cols); gap: var(--gr-gap); align-items: center; }
-.gr-teams { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0.45rem 0.3rem; min-width: 0; }
-.gr-team { display: contents; font-size: 0.95rem; font-weight: 800; }
+.gr-teams { display: grid; grid-template-columns: 20px minmax(0, auto) auto; justify-content: start; align-items: center; gap: 0.45rem 0.25rem; align-self: stretch; align-content: center; min-width: 0; padding-right: 0.4rem; border-right: 1px solid var(--border-color); }
+.gr-team { display: contents; font-size: 0.9rem; font-weight: 800; }
 .gr-team img, .gr-nologo { flex: none; width: 20px; height: 20px; object-fit: contain; }
 .gr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-name small { margin-left: 0.2rem; color: var(--accent-gold); font-size: 0.68rem; vertical-align: 0.15em; }
-.gr-pts { padding-left: 0.15rem; text-align: right; font-size: 1rem; font-weight: 900; }
+.gr-pts { padding-left: 0.3rem; text-align: right; font-size: 1rem; font-weight: 900; }
 .gr-team.lost .gr-name, .gr-team.lost .gr-pts { color: #94a3b8; }
 .gr-foot { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid rgba(255, 255, 255, 0.06); }
 .gr-meta { flex: 1; min-width: 0; color: #94a3b8; font-size: 0.74rem; font-weight: 700; line-height: 1.5; }
