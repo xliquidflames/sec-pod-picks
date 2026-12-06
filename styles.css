@@ -5337,6 +5337,7 @@ button.tourney-banner {
 .cfp-tile img { width: 68%; height: 68%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
 .cfp-rank {
   position: absolute;
+  z-index: 1;   /* over the logo, whose shadow filter would otherwise cover it */
   left: 3px;
   top: 3px;
   min-width: 1.15rem;
