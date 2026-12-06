@@ -1106,5 +1106,9 @@ function getWeekWindows() {
 // last kickoff if ESPN hasn't marked them all final by then.
 startLeaderboard(lastKickoff => nextDayStart(lastKickoff), true);
 
-// The playoff bracket starts open in the Info Hub.
-showRankTab("cfp");
+// The Bracket tab starts open; once the Playoff starts (Bracket hidden),
+// the Playoffs tab, which then shows the real bracket.
+showRankTab("bracket");
+playoffStarted().then(started => {
+  if (started && openRankTab === "bracket") showRankTab("cfp");
+}).catch(() => {});

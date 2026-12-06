@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" class="page-bracket">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-site-text="CFP Bracket Challenge - {name}">CFP Bracket Challenge - That SEC Podcast</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- styles.css, config.js, common.js, sec.js: see load.js -->
+  <script src="load.js" data-load="sec.js"></script>
+</head>
+<body>
+
+  <div class="container narrow">
+    <header>
+      <a href="index.html" class="back-link">&larr; Back to Leaderboard</a>
+      <h1>CFP BRACKET CHALLENGE</h1>
+      <p class="sub-header" id="bcSub">Pick every Playoff game before Round 1.</p>
+    </header>
+
+    <!-- Filled by bracket.js: the bracket to fill out (until it locks), then
+         the leaderboard and everyone's brackets. -->
+    <div id="bcLeaderboard"></div>
+    <div class="card" id="bcBracketCard">
+      <div class="team-sched-note">Loading the bracket...</div>
+    </div>
+
+    <div class="card bc-rules">
+      <h2 class="section-title">How it works</h2>
+      <p>Pick the winner of all 11 Playoff games, from Round 1 through the National Championship, before the first game starts. Each round is worth more: <strong>1</strong> point for each Round 1 game, <strong>2</strong> for each quarterfinal, <strong>4</strong> for each semifinal and <strong>8</strong> for the title game, 32 in all. If two brackets tie, the closer guess at the title game's total points wins.</p>
+      <p>The bracket is its own contest: your weekly picks still count toward the season the same as always. Everyone's brackets show here once they lock.</p>
+      <p><strong>Trophies:</strong> &#127942; Bracket Champion for the most points, &#127919; Called It for picking the national champion, and &#128142; Perfect Bracket for all 11.</p>
+    </div>
+  </div>
+
+  <script>siteScript("bracket.js");</script>
+</body>
+</html>

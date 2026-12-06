@@ -516,10 +516,12 @@ async function loadFbsColors() {
 
 // When the committee's rankings came out and when the next ones do: Tuesday
 // nights from November, then the final ones at noon ET on Selection Day (the
-// first Sunday in December). Times shown in the reader's own time zone.
+// Sunday after the conference title games). Times shown in the reader's own time zone.
+// Selection Day: the Sunday after the first Saturday in December (the
+// conference title games), noon Eastern.
 function selectionDay() {
-  const dec1 = new Date(SEASON.football, 11, 1);
-  return new Date(Date.UTC(SEASON.football, 11, 1 + ((7 - dec1.getDay()) % 7), 17));   // noon ET
+  const dec1 = new Date(Date.UTC(SEASON.football, 11, 1)).getUTCDay();
+  return new Date(Date.UTC(SEASON.football, 11, 1 + ((6 - dec1 + 7) % 7) + 1, 17));
 }
 function cfpUpdateLine(poll) {
   const now = new Date(Date.now());
@@ -640,6 +642,7 @@ async function renderProjectedBracket(body) {
 
   body.innerHTML = `
     <div class="rankings-caption">${bracket.official ? "The official Playoff bracket, as seeded on Selection Day." : "If the playoffs were today, this is probably what the bracket would be."}</div>
+    ${bracket.official ? `<a class="btn-ctrl bk-challenge" href="bracket.html">&#127942; CFP Bracket Challenge &rarr;</a>` : ""}
     <div class="cfp-selection">${escapeHtml(await cfpLine())}</div>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
@@ -713,6 +716,7 @@ async function renderActualBracket(body) {
 
   body.innerHTML = `
     <div class="rankings-caption">The ${SEASON.football} College Football Playoff, with each game's score</div>
+    <a class="btn-ctrl bk-challenge" href="bracket.html">&#127942; CFP Bracket Challenge standings &rarr;</a>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>
