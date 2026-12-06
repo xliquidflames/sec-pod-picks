@@ -5641,3 +5641,9 @@ body.pop-open { overflow: hidden; }
 .pg-game.cfp:not(.lock) { border-color: rgba(251, 191, 36, 0.45); }
 .gr-kind.cfp { color: var(--accent-gold); }
 .gr-kind.bowl { color: var(--text-main); }
+.season-details { margin: 0.2rem 0 0.5rem; }
+.season-details > summary { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.7rem; border: 1px solid var(--border-color); border-radius: 999px; color: var(--accent-gold); font-size: 0.8rem; font-weight: 800; cursor: pointer; list-style: none; }
+.season-details > summary::-webkit-details-marker { display: none; }
+.season-details > summary::after { content: "\25BE"; }
+.season-details[open] > summary::after { content: "\25B4"; }
+.season-details[open] > summary { margin-bottom: 0.5rem; }

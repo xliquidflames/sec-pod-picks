@@ -2124,7 +2124,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
       <div class="cousin-picks-body">
         ${cardBadgesHtml(c.user_name, path ? `<span class="path-chip ${path.isLeader ? 'leader' : ''}">${path.chip}</span>` : '')}
         ${typeof bracketCardLine === "function" ? bracketCardLine(c.user_name) : ""}
-        ${isMe(c.user_name) ? '' : yourSeasonHtml(path, seasons[c.user_name], c.user_name)}
+        ${isMe(c.user_name) ? '' : seasonDetailsHtml(yourSeasonHtml(path, seasons[c.user_name], c.user_name))}
         ${logoGrid ? pickGridHtml(c.user_name, picks, games, isLockActiveThisWeek, swingKeys, takeGame) : games.map(g => {
           const uPick = getMatchedUserPick(picks, g) || "No Pick";
           const isCousinLock = isLockActiveThisWeek && isLockMatch(picks, g);
@@ -2204,6 +2204,13 @@ function headerPickLogos(picks, games) {
 // stay on their picks cards.
 const isMe = name => !!(signedInAccount && signedInAccount.name &&
   String(name || "").toLowerCase().trim() === signedInAccount.name.toLowerCase().trim());
+
+// Another player's Path to First, weekly breakdown and champion weeks,
+// folded away on their card until tapped.
+function seasonDetailsHtml(html) {
+  if (!html.trim()) return "";
+  return `<details class="season-details" onclick="event.stopPropagation()"><summary>Season details</summary>${html}</details>`;
+}
 
 function yourSeasonHtml(path, season, name) {
   return `${path ? `<div class="path-line ${path.isLeader ? 'leader' : ''}"><span class="path-line-label">Path to First</span>${path.line}</div>` : ''}
