@@ -948,6 +948,11 @@ function renderFanStats(boxId, rows, season) {
 function renderWeekCards(games, cousinRows) {
   const box = document.getElementById("weekFanStats");
   if (!box) return;
+  // Playoff weeks: the Bracket Challenge in place of the three cards.
+  if (activeWeek > RW && !SEASON.past) {
+    box.innerHTML = `<a class="bc-big-btn" href="bracket.html">&#127942; CFP Bracket Challenge<small>Standings and everyone's brackets &rarr;</small></a>`;
+    return;
+  }
   const card = (label, stat, desc) => `<div class="pulse-card">
       <div class="pulse-label">${label}</div>
       <div class="pulse-stat">${stat}</div>
