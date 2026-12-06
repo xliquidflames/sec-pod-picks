@@ -5603,3 +5603,13 @@ button.tourney-banner {
 .bk-champ-line img { width: 28px; height: 28px; object-fit: contain; }
 .bc-big-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; margin-bottom: 1rem; padding: 1.1rem 1rem; border: 2px solid var(--accent-gold); border-radius: 12px; background: var(--bg-card-alt); color: var(--accent-gold); font-size: clamp(1rem, 5vw, 1.35rem); font-weight: 900; text-align: center; text-decoration: none; white-space: nowrap; }
 .bc-big-btn small { color: var(--text-main); font-size: 0.82rem; font-weight: 700; white-space: normal; }
+
+/* Your Season and Your Team: links under the menu bar, pop-ups (common.js). */
+.nav-pop-links { flex-basis: 100%; display: flex; justify-content: center; gap: 0.5rem; }
+.nav-pop-links[hidden], .nav-pop-link[hidden] { display: none; }
+.nav-pop-link { padding: 0.25rem 0.75rem; border: 1px solid var(--accent-gold); border-radius: 999px; background: var(--bg-card-alt); color: var(--accent-gold); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+.pop-card-overlay { z-index: 900; }  /* under the other pop-ups, like Full Schedule */
+.pop-card-modal { position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; border: 1px solid var(--accent-gold); border-radius: 14px; background: var(--bg-card); }
+.pop-card-modal > .card { margin: 0; box-shadow: none; }
+.pop-card-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; }
+body.pop-open { overflow: hidden; }

@@ -633,8 +633,71 @@ function renderAccountBar() {
   }
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteMenu);
-else addSiteMenu();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { addSiteMenu(); setupPopCards(); });
+else { addSiteMenu(); setupPopCards(); }
+
+// ---- Your Season and Your Team pop-ups ----
+// On the leaderboards these two open from links under the menu bar instead
+// of sitting on the page. Each card moves into its own pop-up, where it's
+// still filled and hidden the same way; a link shows once its card has
+// something in it.
+const POP_CARDS = [["yourSeasonCard", "&#128202; Your Season"], ["myTeamSection", "&#127944; Your Team"]];
+
+function setupPopCards() {
+  const nav = document.querySelector(".site-nav");
+  const cards = POP_CARDS.filter(([id]) => document.getElementById(id));
+  if (!nav || !cards.length || document.getElementById("navPopLinks")) return;
+  const row = document.createElement("div");
+  row.className = "nav-pop-links";
+  row.id = "navPopLinks";
+  nav.appendChild(row);
+  cards.forEach(([id, label]) => {
+    const card = document.getElementById(id);
+    const overlay = document.createElement("div");
+    overlay.className = "team-sched-overlay pop-card-overlay";
+    overlay.id = `${id}Pop`;
+    overlay.addEventListener("click", e => { if (e.target === overlay) closePopCard(id); });
+    const modal = document.createElement("div");
+    modal.className = "pop-card-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.innerHTML = `<button type="button" class="team-sched-close pop-card-close" aria-label="Close" onclick="closePopCard('${id}')">&times;</button>`;
+    card.replaceWith(overlay);
+    modal.appendChild(card);
+    overlay.appendChild(modal);
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "nav-pop-link";
+    link.id = `${id}Link`;
+    link.innerHTML = label;
+    link.onclick = () => openPopCard(id);
+    row.appendChild(link);
+    // The page shows or hides the card as before; the link follows it.
+    const sync = () => {
+      link.hidden = card.style.display === "none";
+      row.hidden = [...row.children].every(b => b.hidden);
+    };
+    new MutationObserver(sync).observe(card, { attributes: true, attributeFilter: ["style"] });
+    sync();
+  });
+}
+
+function openPopCard(id) {
+  const overlay = document.getElementById(`${id}Pop`);
+  if (!overlay) return;
+  overlay.style.display = "flex";
+  document.body.classList.add("pop-open");
+}
+
+function closePopCard(id) {
+  const overlay = document.getElementById(`${id}Pop`);
+  if (overlay) overlay.style.display = "none";
+  if (![...document.querySelectorAll(".pop-card-overlay")].some(o => o.style.display === "flex")) document.body.classList.remove("pop-open");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") POP_CARDS.forEach(([id]) => closePopCard(id));
+});
 
 // ---- Accounts ----
 // Signing in keeps you signed in on this device. Each account claims one
