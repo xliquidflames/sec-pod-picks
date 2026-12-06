@@ -259,6 +259,8 @@ async function fetchEspnSchedule(week) {
         whereText,
         kickText,
         cityText: city,
+        // ESPN's note on the game: the bowl's name, or the Playoff round.
+        noteText: (((comp.notes || [])[0] || (ev.notes || [])[0] || {}).headline) || "",
         weatherText,
         lineText
       };
@@ -558,7 +560,9 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     // Under the row, one line: the quarter while it's on, then kickoff and
     // channel, the line, the forecast and the city, whatever the game's state.
     const live = liveMap[g.matchupKey] || liveMap[g.id];
+    const kind = typeof gameKind === "function" ? gameKind(g, activeWeek) : null;
     const meta = [
+      kind ? `<b class="gr-kind ${kind.cfp ? "cfp" : "bowl"}">${escapeHtml(kind.text)}</b>` : "",
       started && !g.isFinal ? `<b class="gr-live">${g.statusText || ""}</b>` : "",
       g.kickText || (started ? "" : g.statusText),
       g.lineText,

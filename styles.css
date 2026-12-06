@@ -5636,3 +5636,8 @@ body.pop-open { overflow: hidden; }
 .pg-tag.lock { background: var(--accent-gold); color: var(--bg-main); }
 .pg-note { color: var(--text-muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
 .pg-note.no { color: #f87171; }
+.pg-kind { max-width: 100%; overflow: hidden; color: var(--text-muted); font-size: 0.68rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.pg-kind.cfp { color: var(--accent-gold); }
+.pg-game.cfp:not(.lock) { border-color: rgba(251, 191, 36, 0.45); }
+.gr-kind.cfp { color: var(--accent-gold); }
+.gr-kind.bowl { color: var(--text-main); }

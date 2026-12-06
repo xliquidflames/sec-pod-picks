@@ -342,6 +342,18 @@ function bracketGridHtml(picks, field, { editable = false, pickFn = "", results 
     <div class="bk-champ-line">${champ ? `Champion: <img src="${bracketLogo(champ.id)}" alt="" data-fixed-size> <strong>${escapeHtml(champ.name)}</strong>` : editable ? "Tap a logo to move that team on. Your champion shows here." : ""}</div>`;
 }
 
+// A postseason game's kind, for the cards and the Info Hub: a Playoff game
+// by its round, or a bowl by its name. { cfp, text } or null.
+const CFP_ROUND_NAMES = { [RW + 1]: "CFP Round 1", [RW + 2]: "CFP Quarterfinal", [RW + 3]: "CFP Semifinal", [RW + 4]: "CFP Title Game" };
+function gameKind(g, week) {
+  if (!(week > RW)) return null;
+  const note = g.noteText || "";
+  const cfp = cfpGames.some(c => c.eventId === String(g.eventId)) || /playoff|cfp/i.test(note);
+  if (cfp) return { cfp: true, text: CFP_ROUND_NAMES[week] || "CFP" };
+  const bowl = (note.split(/\s+[-–—]\s+|[,:]/).find(p => /\bbowl\b/i.test(p)) || note).trim();
+  return { cfp: false, text: bowl || "Bowl" };
+}
+
 // The logo for a Playoff team by name, for a bracket pick shown on a game
 // its team isn't in (it lost earlier).
 function bracketLogoByName(name) {

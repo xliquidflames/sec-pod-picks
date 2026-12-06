@@ -2167,7 +2167,10 @@ function pickGridHtml(name, picks, games, lockOn, swingKeys, takeGame) {
     const tags = [lock ? `<span class="pg-tag lock">LOCK</span>` : "", swingKeys.has(g.matchupKey) ? `<span class="pg-tag">SWING</span>` : ""].join("");
     const note = !pick ? `<span class="pg-note">No pick</span>`
       : !inGame ? `<span class="pg-note ${state}">Picked ${escapeHtml(shortenPickDisplay(pick))}${state === "no" ? " &#10007;" : ""}</span>` : "";
-    return `<div class="pg-game${lock ? " lock" : ""}">${tags ? `<span class="pg-tags">${tags}</span>` : ""}${label}${note}</div>`;
+    // SEC football's postseason: which bowl, or which Playoff round (sec.js).
+    const kind = typeof gameKind === "function" ? gameKind(g, activeWeek) : null;
+    const kindHtml = kind ? `<span class="pg-kind ${kind.cfp ? "cfp" : "bowl"}">${kind.cfp ? "&#127942; " : ""}${escapeHtml(kind.text)}</span>` : "";
+    return `<div class="pg-game${lock ? " lock" : ""}${kind && kind.cfp ? " cfp" : ""}">${tags ? `<span class="pg-tags">${tags}</span>` : ""}${label}${note}${kindHtml}</div>`;
   }).join("");
   const take = takeGame ? lockTakeHtml(name, takeGame, getMatchedUserPick(picks, takeGame) || "No Pick") : "";
   return `<div class="pg-grid">${tiles}</div>${take}`;
