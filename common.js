@@ -148,11 +148,115 @@ function addAccountBar(row) {
     renderAccountBar();
     showAdminLinks(account);
     askForFavorite(account);
+    askToSignIn(account);
     // Picks drawn before the account was known: draw them again, so the
     // player's own season moves to Your Season.
     if (lastCousinList) renderCousinList(...lastCousinList);
     if (typeof onAccountReady === "function") onAccountReady(account);
   });
+}
+
+// ---- Sign-in pop-up ----
+// Signed-out visitors get a sign-in window on the first page they open.
+// Closing it keeps it closed until the browser is closed. Picking a name
+// and any Google, Discord or GitHub sign-in finish on signin.html.
+const SIGNIN_PROMPT_SKIP = /^(privacy|delete-account|unsubscribe|signin)/i;
+const SIGNIN_PROMPT_KEY = "signinPromptClosed";
+
+function askToSignIn(account) {
+  const page = location.pathname.split("/").pop() || "index.html";
+  if (account || SIGNIN_PROMPT_SKIP.test(page) || document.getElementById("signinPromptOverlay")) return;
+  try { if (sessionStorage.getItem(SIGNIN_PROMPT_KEY)) return; } catch (e) {}
+  const overlay = document.createElement("div");
+  overlay.id = "signinPromptOverlay";
+  overlay.className = "team-sched-overlay";
+  overlay.style.display = "flex";
+  overlay.innerHTML = `
+    <div class="team-sched-modal signin-prompt-modal" role="dialog" aria-modal="true" aria-labelledby="signinPromptTitle">
+      <div class="team-sched-header">
+        <div class="team-sched-title" id="signinPromptTitle">Sign in to play</div>
+        <button type="button" class="team-sched-close" onclick="closeSignInPrompt()" aria-label="Close">&times;</button>
+      </div>
+      <div class="signin-prompt-body signin-card">
+        <p class="fav-prompt-text">Make your picks, keep your season record, and show up on the leaderboard. Sign in once and this device remembers you.</p>
+        <button type="button" class="btn-provider" onclick="promptProvider('google')">Continue with Google</button>
+        <button type="button" class="btn-provider" onclick="promptProvider('discord')">Continue with Discord</button>
+        <button type="button" class="btn-provider" onclick="promptProvider('github')">Continue with GitHub</button>
+        <div class="signin-divider"><span>or use email</span></div>
+        <input type="email" class="form-field" id="spEmail" placeholder="Email" autocomplete="email" />
+        <input type="password" class="form-field" id="spPassword" placeholder="Password" autocomplete="current-password" />
+        <div class="signin-buttons">
+          <button type="button" class="btn-submit" onclick="promptEmailSignIn()">Sign In</button>
+          <button type="button" class="btn-provider" onclick="promptCreateAccount()">Create Account</button>
+        </div>
+        <button type="button" class="details-link signin-forgot" onclick="promptForgot()">Forgot password?</button>
+        <div id="spStatus" class="status-alert"></div>
+        <button type="button" class="btn-ctrl signin-prompt-later" onclick="closeSignInPrompt()">Just looking for now</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function closeSignInPrompt() {
+  try { sessionStorage.setItem(SIGNIN_PROMPT_KEY, "1"); } catch (e) {}
+  const overlay = document.getElementById("signinPromptOverlay");
+  if (overlay) overlay.remove();
+}
+
+// Where sign-in emails and providers come back to: the sign-in page, which
+// then sends them on to this page.
+const signInReturn = () => new URL(signInUrl(), location.href).href;
+
+function promptStatus(color, text) {
+  const el = document.getElementById("spStatus");
+  if (el) { el.style.color = color; el.textContent = text; }
+}
+
+function promptCreds() {
+  const email = document.getElementById("spEmail").value.trim();
+  const password = document.getElementById("spPassword").value;
+  if (!email || !password) { promptStatus("var(--danger)", "Enter your email and a password."); return null; }
+  return { email, password };
+}
+
+async function promptProvider(provider) {
+  promptStatus("var(--text-muted)", "Opening sign-in...");
+  const { error } = await supabaseClient.auth.signInWithOAuth({ provider, options: { redirectTo: signInReturn() } });
+  if (error) promptStatus("var(--danger)", error.message);
+}
+
+async function promptEmailSignIn() {
+  const creds = promptCreds();
+  if (!creds) return;
+  promptStatus("var(--text-muted)", "Signing in...");
+  const { error } = await supabaseClient.auth.signInWithPassword(creds);
+  if (error) {
+    return promptStatus("var(--danger)", /confirm/i.test(error.message) ? "Confirm your email first. The link is in your inbox."
+      : /invalid/i.test(error.message) ? "That email and password don't match." : error.message);
+  }
+  // Signed in: with a name, this page again; without one, the sign-in page to pick it.
+  const account = await currentAccount();
+  if (account && account.name) location.reload();
+  else location.href = signInUrl();
+}
+
+async function promptCreateAccount() {
+  const creds = promptCreds();
+  if (!creds) return;
+  if (creds.password.length < 8) return promptStatus("var(--danger)", "Passwords need at least 8 characters.");
+  promptStatus("var(--text-muted)", "Creating your account...");
+  const { data, error } = await supabaseClient.auth.signUp({ ...creds, options: { emailRedirectTo: signInReturn() } });
+  if (error) return promptStatus("var(--danger)", error.message);
+  if (data.session) { location.href = signInUrl(); return; }
+  promptStatus("var(--success)", `Almost done. Open the link we sent to ${creds.email} to finish signing up.`);
+}
+
+async function promptForgot() {
+  const email = document.getElementById("spEmail").value.trim();
+  if (!email) return promptStatus("var(--danger)", "Type your email above first.");
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: signInReturn() });
+  if (error) return promptStatus("var(--danger)", error.message);
+  promptStatus("var(--success)", `If ${email} has an account, a reset link is on its way.`);
 }
 
 // Site admins get Host Picks and Admin in place of the Discord link.

@@ -5544,3 +5544,9 @@ button.tourney-banner {
 .week-records-bar .week-record .host-header-score { font-size: 1.1rem; }
 .week-records-bar .week-record .host-header-score.long { font-size: 0.85rem; }
 .week-records-title { display: none; }
+
+/* The sign-in pop-up for signed-out visitors (common.js askToSignIn). */
+.signin-prompt-modal { max-width: 440px; }
+.signin-prompt-body { padding: 1rem; overflow-y: auto; }
+.signin-prompt-body .status-alert:empty { display: none; }
+.signin-prompt-later { display: block; margin: 1rem auto 0; }
