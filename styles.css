@@ -5623,13 +5623,14 @@ body.pop-open { overflow: hidden; }
 .pg-game.lock { border-color: var(--accent-gold); }
 .pg-game .matchup-logo-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
 .pg-game .matchup-team-logo { width: 40px; height: 40px; }
-.pg-game .matchup-logo-wrap[data-pick="pend"] .matchup-team-logo { border-radius: 50%; box-shadow: 0 0 0 2px var(--accent-gold); }
-.pg-game .matchup-logo-wrap[data-pick="ok"]::after, .pg-game .matchup-logo-wrap[data-pick="no"]::after {
+.pg-game .matchup-logo-wrap[data-pick]::after {
   position: absolute; top: -5px; right: -6px; display: flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border: 2px solid var(--bg-card-alt); border-radius: 50%; color: #fff; font-size: 0.7rem; font-weight: 900; line-height: 1;
 }
 .pg-game .matchup-logo-wrap[data-pick="ok"]::after { content: "\2713"; background: #16a34a; }
 .pg-game .matchup-logo-wrap[data-pick="no"]::after { content: "\2717"; background: #dc2626; }
+/* Not played yet: a small gold dot in the same spot marks the pick. */
+.pg-game .matchup-logo-wrap[data-pick="pend"]::after { content: ""; top: -3px; right: -3px; width: 12px; height: 12px; background: var(--accent-gold); }
 .pg-tags { position: absolute; top: -8px; left: 6px; display: flex; gap: 0.25rem; }
 .pg-tag { padding: 0 0.3rem; border: 1px solid var(--accent-gold); border-radius: 4px; background: var(--bg-card); color: var(--accent-gold); font-size: 0.58rem; font-weight: 900; letter-spacing: 0.5px; line-height: 1.4; }
 .pg-tag.lock { background: var(--accent-gold); color: var(--bg-main); }

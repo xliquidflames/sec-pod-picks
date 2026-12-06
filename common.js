@@ -2151,8 +2151,8 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
 }
 
 // A player's picks as matchups, two across (more on wider screens): a
-// check or an X on the team they picked once it's final, a gold ring before
-// that. Their Lock and swing games are tagged; a pick of a team not in the
+// check or an X on the team they picked once it's final, a small gold dot
+// before that. Their Lock and swing games are tagged; a pick of a team not in the
 // game (a Playoff bracket team already out) is noted under it.
 function pickGridHtml(name, picks, games, lockOn, swingKeys, takeGame) {
   const tiles = games.map(g => {
