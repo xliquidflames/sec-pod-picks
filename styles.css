@@ -5457,7 +5457,7 @@ button.tourney-banner {
 .week-records .week-record-name { max-width: 100%; overflow: hidden; color: var(--text-muted); font-size: 0.82rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .week-records .week-record .host-header-score { color: var(--accent-gold); font-size: 1.7rem; font-weight: 900; line-height: 1; }
 .week-records .week-record .host-header-score.long { font-size: 1.3rem; }
-.week-records-title[hidden], .week-records[hidden] { display: none; }
+.week-records-title[hidden], .week-records[hidden], .hub-action-row[hidden] { display: none; }
 
 /* Day bars between each day's games, on SEC Football and the NFL: big
    enough to catch while scrolling. */
