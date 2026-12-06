@@ -168,6 +168,39 @@ async function showAdminLinks(account) {
   discord.replaceWith(links);
 }
 
+// The details' Win Probability chart: the home team's chance as a line.
+// While a game is on, the line covers only the part of the game played so
+// far (periods of periodSec seconds; overtime fills the chart).
+function winProbSection(s, home, away, state, periods, periodSec) {
+  const wp = (s.winprobability || []).map(p => p.homeWinPercentage).filter(v => typeof v === "number");
+  if (wp.length < 2) return "";
+  const W = 300, H = 80, PAD = 3;
+  let span = 1;
+  const st = (((s.header || {}).competitions || [])[0] || {}).status || {};
+  if (state === "in" && st.period) {
+    const left = typeof st.clock === "number" ? st.clock : periodSec;
+    span = st.period > periods ? 1 : Math.min(1, Math.max(0.03, ((st.period - 1) * periodSec + (periodSec - left)) / (periods * periodSec)));
+  }
+  const y = v => (PAD + (1 - v) * (H - 2 * PAD)).toFixed(1);
+  const pts = wp.map((v, i) => `${(i / (wp.length - 1) * W * span).toFixed(1)},${y(v)}`).join(" ");
+  const last = wp[wp.length - 1];
+  const homeAbbr = (home.team && home.team.abbreviation) || "Home";
+  const awayAbbr = (away.team && away.team.abbreviation) || "Away";
+  // Never "100%" while it's still being played.
+  const pct = p => { const r = Math.round(p * 100); return state !== "post" && r >= 100 ? ">99%" : `${r}%`; };
+  const leader = last >= 0.5 ? `${homeAbbr} ${pct(last)}` : `${awayAbbr} ${pct(1 - last)}`;
+  return detailsSection("Win Probability", `
+      <div class="wp-wrap">
+        <svg class="wp-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Win probability">
+          <line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="wp-mid"/>
+          <polyline points="${pts}" class="wp-line"/>
+        </svg>
+        <span class="wp-team top">${homeAbbr}</span>
+        <span class="wp-team bottom">${awayAbbr}</span>
+      </div>
+      <div class="details-note">${state === "post" ? "At the end" : "Right now"}: ${leader}</div>`);
+}
+
 // ---- Your Team ----
 // For a signed-in player with a favorite in this page's sport: record,
 // last game, next game (or the live score), and their team's games on the
@@ -268,6 +301,21 @@ async function renderMyTeam() {
 
   const last = [...games].reverse().find(g => g.done);
   const live = games.find(g => g.live);
+  // The schedule feed leaves out the score and clock while a game is on:
+  // those come from the game's own summary, fresh on every redraw.
+  if (live) {
+    try {
+      const res = await fetch(MY_TEAM_FEEDS[sport](team.id).replace(/teams\/[^?]*\?.*$/, `summary?event=${live.id}`));
+      const comp = (((await res.json()).header || {}).competitions || [])[0] || {};
+      const sides = comp.competitors || [];
+      const me = sides.find(c => String((c.team && c.team.id) || c.id) === String(team.id));
+      const opp = sides.find(c => c !== me);
+      if (me && opp) { live.myScore = score(me.score); live.oppScore = score(opp.score); }
+      const st = comp.status && comp.status.type;
+      if (st && (st.shortDetail || st.detail)) live.detail = st.shortDetail || st.detail;
+    } catch (_) {}
+  }
+  const liveText = g => [g.myScore !== "" && g.oppScore !== "" ? `${g.myScore}-${g.oppScore}` : "", escapeHtml(g.detail)].filter(Boolean).join(" · ");
   const next = games.find(g => !g.done && !g.live);
   const oppHtml = g => `${g.oppLogo ? `<img src="${escapeHtml(g.oppLogo)}" alt="" onerror="this.style.display='none'">` : ""}<span>${g.prefix} ${escapeHtml(g.opp)}</span>`;
 
@@ -281,7 +329,7 @@ async function renderMyTeam() {
   if (live) {
     rows.push(`<div class="my-team-row live"><span class="my-team-tag">Live</span>
       <span class="my-team-opp">${oppHtml(live)}</span>
-      <span class="my-team-result">${live.myScore}-${live.oppScore} · ${escapeHtml(live.detail)}</span></div>`);
+      <span class="my-team-result">${liveText(live)}</span></div>`);
   }
   if (last) {
     const result = last.won ? "W" : last.lost ? "L" : "T";
@@ -314,7 +362,7 @@ async function renderMyTeam() {
     rows.length = 0;
     if (live) rows.push(`<div class="my-team-row live"><span class="my-team-tag">Live</span>
       <span class="my-team-opp">${oppHtml(live)}</span>
-      <span class="my-team-result">${live.myScore}-${live.oppScore} · ${escapeHtml(live.detail)}</span></div>`);
+      <span class="my-team-result">${liveText(live)}</span></div>`);
     rows.push(`<canvas class="my-team-graphic" width="1920" height="1080"></canvas>`);
   }
   box.innerHTML = `

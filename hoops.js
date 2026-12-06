@@ -1026,25 +1026,8 @@ function gameSections(s, away, home, state, comp) {
   }
 
   // Win probability over the game, home team's chance as the line.
-  const wp = (s.winprobability || []).map(p => p.homeWinPercentage).filter(v => typeof v === "number");
-  if (wp.length > 1) {
-    const W = 300, H = 80;
-    const pts = wp.map((v, i) => `${(i / (wp.length - 1) * W).toFixed(1)},${((1 - v) * H).toFixed(1)}`).join(" ");
-    const last = wp[wp.length - 1];
-    const homeAbbr = (home.team && home.team.abbreviation) || "Home";
-    const awayAbbr = (away.team && away.team.abbreviation) || "Away";
-    const leader = last >= 0.5 ? `${homeAbbr} ${Math.round(last * 100)}%` : `${awayAbbr} ${Math.round((1 - last) * 100)}%`;
-    out.push(detailsSection("Win Probability", `
-      <div class="wp-wrap">
-        <svg class="wp-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Win probability">
-          <line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="wp-mid"/>
-          <polyline points="${pts}" class="wp-line"/>
-        </svg>
-        <span class="wp-team top">${homeAbbr}</span>
-        <span class="wp-team bottom">${awayAbbr}</span>
-      </div>
-      <div class="details-note">${state === "post" ? "At the end" : "Right now"}: ${leader}</div>`));
-  }
+  const wpHtml = winProbSection(s, home, away, state, 2, 1200);
+  if (wpHtml) out.push(wpHtml);
   return out;
 }
 
