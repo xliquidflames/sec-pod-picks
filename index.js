@@ -460,7 +460,8 @@ async function switchWeek(weekNum) {
   // The SEC Championship: one game, so no rankings or byes, just the game.
   const solo = isTakeWeek(weekNum);
   document.getElementById("weekHostTitle").closest(".card").classList.toggle("solo-week", solo);
-  document.getElementById("weekCousinsTitle").textContent = `The ${possessive(SITE.players.many)} ${weekName(weekNum)} Picks`;
+  // "Week N" every week, even the named ones, so the title fits beside its pill.
+  document.getElementById("weekCousinsTitle").textContent = `The ${possessive(SITE.players.many)} Week ${weekNum} Picks`;
 
   updateSubmitButton(weekNum, "makepicks.html");
 
@@ -950,7 +951,7 @@ function renderWeekCards(games, cousinRows) {
   if (!box) return;
   // Playoff weeks: the Bracket Challenge in place of the three cards.
   if (activeWeek > RW && !SEASON.past) {
-    box.innerHTML = `<a class="bc-big-btn" href="bracket.html">&#127942; CFP Bracket Challenge<small>Standings and everyone's brackets &rarr;</small></a>`;
+    box.innerHTML = `<a class="bc-big-btn" href="bracket.html">&#127942; CFP Bracket Challenge &#127942;<small>Click/tap here for ${possessive(SITE.players.many).toLowerCase()} bracket standings</small></a>`;
     return;
   }
   const card = (label, stat, desc) => `<div class="pulse-card">
