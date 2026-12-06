@@ -268,8 +268,8 @@ function drawBracket() {
   box.innerHTML = `
     <div class="bc-section">
       <h2 class="section-title">&#127942; Fill Out Your CFP Bracket</h2>
-      <p class="bc-note">Tap the team you think wins each game, and it moves on to the next round. Your bracket is your pick for every Playoff game, and it's scored for the Bracket Challenge too. It locks ${lock.toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}. <strong>${count} of 11</strong> picked.</p>
-      ${bracketHtml(bracket.picks, bracket.field, { editable: true, pickFn: "pickBracket" })}
+      <p class="bc-note">Tap the logo of the team you think wins each game, and it moves on to the next round. Your bracket is your pick for every Playoff game, and it's scored for the Bracket Challenge too. It locks ${lock.toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}. <strong>${count} of 11</strong> picked.</p>
+      ${bracketGridHtml(bracket.picks, bracket.field, { editable: true, pickFn: "pickBracket" })}
       <div class="bc-tiebreak">
         <label for="bcTiebreak">Tiebreaker: total points in the title game${champ ? ` (your champion: ${escapeHtml(champ.name)})` : ""}</label>
         <input type="number" class="form-field" id="bcTiebreak" min="0" max="250" inputmode="numeric" placeholder="e.g. 52" value="${bracket.tiebreak ?? ""}" oninput="bracket.tiebreak = this.value === '' ? null : parseInt(this.value, 10)">

@@ -82,7 +82,7 @@ function bcRenderViewer() {
   const keyOf = e => `${e.host ? "host:" : ""}${e.name}`;
   const entry = bc.entries.find(e => keyOf(e) === bc.viewing) || bc.entries.find(e => !e.host && e.name.toLowerCase() === bc.me);
   if (!entry) {
-    card.innerHTML = `<h2 class="section-title">The Playoff so far</h2>${bracketHtml(bc.results, bc.field, { results: bc.results })}`;
+    card.innerHTML = `<h2 class="section-title">The Playoff so far</h2>${bracketGridHtml(bc.results, bc.field, { results: bc.results })}`;
     return;
   }
   bc.viewing = keyOf(entry);
@@ -91,7 +91,7 @@ function bcRenderViewer() {
   card.innerHTML = `
     <h2 class="section-title">${mine ? "Your bracket" : `${escapeHtml(entry.name)}'s bracket`}</h2>
     <p class="bc-note"><strong>${s.points} points</strong> (${s.right} of 11 right)${bc.results.f ? "" : `, up to ${s.max} possible`}. Tiebreaker: ${entry.tiebreak ?? "none"} total points.</p>
-    ${bracketHtml(entry.picks, bc.field, { results: bc.results })}`;
+    ${bracketGridHtml(entry.picks, bc.field, { results: bc.results })}`;
 }
 
 async function bcStart() {

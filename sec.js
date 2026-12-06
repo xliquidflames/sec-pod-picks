@@ -297,31 +297,51 @@ function bracketScore(picks, results, field) {
   return { points, max, right };
 }
 
-// The bracket, round by round. editable: pickFn(slot, id) runs on a tap.
-// results: marks each pick right or wrong.
-function bracketHtml(picks, field, { editable = false, pickFn = "", results = null } = {}) {
+// The bracket drawn as a bracket, like the Bracket tab: Round 1, then the
+// quarterfinals (with the top four seeds), semis and the final. editable:
+// tap a logo to pick it (pickFn(slot, id)). results: each pick right or wrong.
+function bracketGridHtml(picks, field, { editable = false, pickFn = "", results = null } = {}) {
   const out = results ? bracketLosers(results, field) : new Set();
-  const waiting = (slot, side) => {
-    const s = BRACKET_SLOTS[slot];
-    const from = BRACKET_SLOTS[s.seed ? s.from[0] : s.from[side]];
-    return from.seeds ? `Winner of #${from.seeds[0]} / #${from.seeds[1]}` : "Pick the game before";
+  const team = (slot, id) => {
+    const t = bracketTeam(field, id);
+    if (!t) return `<div class="bk-team empty"><span class="bk-seed"></span><span class="bk-logo-gap"></span></div>`;
+    const picked = picks[slot] === id;
+    const state = picked && results ? (results[slot] ? (results[slot] === id ? "right" : "wrong") : out.has(id) ? "out" : "") : "";
+    const won = results && results[slot] === id ? " won" : "";
+    const cls = `bk-team${picked ? " picked" : ""}${state ? ` ${state}` : ""}${won}${isSecTeam(t.name) ? " sec" : ""}`;
+    const inner = `<span class="bk-seed">${t.seed}</span><img src="${bracketLogo(t.id)}" alt="${escapeHtml(t.name)}" onerror="this.style.visibility='hidden'">`;
+    return editable
+      ? `<button type="button" class="${cls}" title="${escapeHtml(t.name)}" onclick="${pickFn}('${slot}', '${t.id}')">${inner}</button>`
+      : `<div class="${cls}" title="${escapeHtml(t.name)}">${inner}</div>`;
   };
-  return BRACKET_ROUNDS.map(round => `
-    <div class="bc-round">
-      <div class="bc-round-head"><span>${round.name}</span><span>${round.points} pt${round.points > 1 ? "s" : ""} each</span></div>
-      ${round.slots.map(slot => `<div class="bc-game">${bracketTeamsIn(slot, picks, field).map((id, side) => {
-        const t = bracketTeam(field, id);
-        if (!t) return `<div class="bc-team empty"><span class="bc-seed"></span><span class="bc-name">${waiting(slot, side)}</span></div>`;
-        const picked = picks[slot] === id;
-        const state = picked && results ? (results[slot] ? (results[slot] === id ? "right" : "wrong") : out.has(id) ? "out" : "") : "";
-        const mark = state === "right" ? `<span class="bc-mark ok">&#10003;</span>` : state ? `<span class="bc-mark no">&#10007;</span>` : "";
-        const won = results && !picked && results[slot] === id ? `<span class="bc-real">Won</span>` : "";
-        const inner = `<span class="bc-seed">${t.seed}</span><img src="${bracketLogo(t.id)}" alt="" data-fixed-size onerror="this.style.visibility='hidden'"><span class="bc-name">${escapeHtml(t.name)}</span>${mark}${won}`;
-        return editable
-          ? `<button type="button" class="bc-team${picked ? " picked" : ""}" onclick="${pickFn}('${slot}', '${t.id}')">${inner}</button>`
-          : `<div class="bc-team${picked ? ` picked ${state}` : ""}">${inner}</div>`;
-      }).join("")}</div>`).join("")}
-    </div>`).join("");
+  // Top then bottom, as the Bracket tab draws them.
+  const game = slot => {
+    const [a, b] = bracketTeamsIn(slot, picks, field);
+    const s = BRACKET_SLOTS[slot];
+    const [top, bottom] = s.seeds ? [b, a] : s.seed ? [b, a] : [a, b];
+    return `<div class="bk-game">${team(slot, top)}${team(slot, bottom)}</div>`;
+  };
+  const cells = [];
+  [["r1a", "qfa"], ["r1b", "qfb"], ["r1c", "qfc"], ["r1d", "qfd"]].forEach(([r1, qf], i) => {
+    const row = `grid-row: ${i * 2 + 1} / span 2;`;
+    cells.push(`<div class="bk-cell bk-r1" style="${row}">${game(r1)}</div>`);
+    cells.push(`<div class="bk-cell bk-link" style="grid-column: 2; ${row}"><span class="bk-stub"></span></div>`);
+    cells.push(`<div class="bk-cell bk-qf" style="${row}">${game(qf)}</div>`);
+  });
+  ["sfa", "sfb"].forEach((sf, i) => {
+    const row = `grid-row: ${i * 4 + 1} / span 4;`;
+    cells.push(`<div class="bk-cell bk-link" style="grid-column: 4; ${row}"><span class="bk-join"></span></div>`);
+    cells.push(`<div class="bk-cell bk-sf" style="${row}">${game(sf)}</div>`);
+  });
+  cells.push(`<div class="bk-cell bk-link" style="grid-column: 6; grid-row: 1 / span 8;"><span class="bk-join"></span></div>`);
+  cells.push(`<div class="bk-cell bk-final" style="grid-row: 1 / span 8;"><div class="bk-trophy">&#127942;</div>${game("f")}</div>`);
+  const champ = bracketTeam(field, picks.f);
+  return `
+    <div class="bk-scroll bk-logos bk-picks${editable ? " editable" : ""}">
+      <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
+      <div class="bk-grid">${cells.join("")}</div>
+    </div>
+    <div class="bk-champ-line">${champ ? `Champion: <img src="${bracketLogo(champ.id)}" alt="" data-fixed-size> <strong>${escapeHtml(champ.name)}</strong>` : editable ? "Tap a logo to move that team on. Your champion shows here." : ""}</div>`;
 }
 
 // The logo for a Playoff team by name, for a bracket pick shown on a game
