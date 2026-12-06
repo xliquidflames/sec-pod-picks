@@ -609,6 +609,9 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   if (label) label.innerHTML = `${weekName(activeWeek)}<small>Totals</small>`;
   // The SEC Championship is one game: its pick tiles say it all.
   const oneGame = isTakeWeek(activeWeek);
+  // Nothing to expand all of with a single game.
+  const expandRow = document.getElementById("hubExpandRow");
+  if (expandRow) expandRow.hidden = games.length <= 1;
   ["weekRecordsTitle", "weekRecords"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.hidden = oneGame;
@@ -744,7 +747,7 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   // The projected bracket only until the Playoff starts; then the Playoffs
   // tab shows the real one.
   const bracketTab = document.querySelector('.rank-tab[data-tab="bracket"]');
-  if (bracketTab) bracketTab.hidden = SEASON.past || activeWeek > RW;
+  if (bracketTab) playoffStarted().then(started => { bracketTab.hidden = started; }).catch(() => {});
 }
 
 // Each cousin's season so far: record by week, Lock of the Week record,

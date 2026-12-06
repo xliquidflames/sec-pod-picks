@@ -107,6 +107,17 @@ function loadPostseason() {
   })());
 }
 
+// The Playoff has started once its first game has kicked off. Until then the
+// Playoffs tab shows the committee's rankings and Bracket the projection.
+async function playoffStarted() {
+  if (SEASON.past) return true;
+  const { byWeek } = await loadPostseason();
+  const noteOf = ev => [...((((ev.competitions || [])[0]) || {}).notes || []), ...(ev.notes || [])].map(n => n.headline || n.text || "").join(" ");
+  const kicks = Object.values(byWeek).flat().filter(ev => /playoff|cfp/i.test(noteOf(ev)))
+    .map(ev => Date.parse((((ev.competitions || [])[0]) || {}).date || ev.date)).filter(t => !isNaN(t));
+  return kicks.length > 0 && Math.min(...kicks) <= Date.now();
+}
+
 // Replaces common.js's version: regular weeks come straight from ESPN, and
 // postseason weeks are cut from ESPN's postseason list.
 async function fetchEspnRaw(week) {
@@ -478,11 +489,39 @@ async function loadFbsColors() {
   return (infoCache.fbsColors = colors);
 }
 
+// When the committee's rankings came out and when the next ones do: Tuesday
+// nights from November, then the final ones at noon ET on Selection Day (the
+// first Sunday in December). Times shown in the reader's own time zone.
+function selectionDay() {
+  const dec1 = new Date(SEASON.football, 11, 1);
+  return new Date(Date.UTC(SEASON.football, 11, 1 + ((7 - dec1.getDay()) % 7), 17));   // noon ET
+}
+function cfpUpdateLine(poll) {
+  const now = new Date(Date.now());
+  const selection = selectionDay();
+  const day = d => d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  const posted = new Date((poll && (poll.date || poll.lastUpdated)) || NaN);
+  let lastText = "";
+  if (!isNaN(posted)) lastText = day(posted);
+  if (now >= selection && (isNaN(posted) || posted < selection - 864e5)) {
+    // Selection Day has come, but ESPN's list may still be Tuesday's.
+    return `Updated ${lastText || "Tuesday"}. The final rankings come out on Selection Day, ${day(selection)}, at ${selection.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.`;
+  }
+  if (now >= selection) return `Final rankings, released ${lastText}. The Playoff field is set.`;
+  // Next Tuesday night, unless Selection Day comes first.
+  const tue = new Date(now);
+  tue.setDate(tue.getDate() + (((2 - tue.getDay()) + 7) % 7 || 7));
+  const next = tue > selection
+    ? `Selection Day, ${day(selection)}, at ${selection.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" })} (final rankings)`
+    : `${tue.toLocaleDateString([], { weekday: "long" })} night, ${tue.toLocaleDateString([], { month: "short", day: "numeric" })}`;
+  return `${lastText ? `Updated ${lastText}. ` : ""}Next update: ${next}.`;
+}
+
 // The Playoffs tab: the committee's Top 25 as team-colored tiles, like the
 // TV graphic, until the Playoff starts; then the real bracket.
 async function renderCfpRankings(body) {
   body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
-  if (SEASON.past || activeWeek > RW) return renderActualBracket(body);
+  if (await playoffStarted().catch(() => false)) return renderActualBracket(body);
   let poll, colors;
   try {
     [poll, colors] = await Promise.all([loadCfpPoll(), loadFbsColors()]);
@@ -508,15 +547,9 @@ async function renderCfpRankings(body) {
         ${dark || plain ? `<img src="${escapeHtml(dark || plain)}" alt="${escapeHtml(name)}" data-fixed-size onerror="if(this.dataset.f){this.style.visibility='hidden'}else{this.dataset.f=1;this.src='${escapeHtml(plain)}'}">` : `<span class="cfp-name">${escapeHtml(name)}</span>`}
       </div>`;
   }).join("");
-  // Selection Day: the Sunday after the conference title games, the first
-  // Sunday in December.
-  const dec1 = new Date(SEASON.football, 11, 1);
-  const selection = new Date(SEASON.football, 11, 1 + ((7 - dec1.getDay()) % 7));
-  const selectionText = selection.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  const beforeSelection = new Date() < new Date(selection.getTime() + 864e5);
   body.innerHTML = `
     <div class="rankings-caption">${escapeHtml(poll.headline || poll.name || "College Football Playoff Rankings")}</div>
-    ${beforeSelection ? `<div class="cfp-selection">CFP Selection Day: ${selectionText}</div>` : ""}
+    <div class="cfp-selection">${escapeHtml(cfpUpdateLine(poll))}</div>
     <div class="cfp-grid">${tiles}</div>`;
 }
 
@@ -569,6 +602,7 @@ async function renderProjectedBracket(body) {
 
   body.innerHTML = `
     <div class="rankings-caption">If the playoffs were today, this is probably what the bracket would be.</div>
+    <div class="cfp-selection">${escapeHtml(cfpUpdateLine(await loadCfpPoll().catch(() => null)))}</div>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>
@@ -659,11 +693,15 @@ function showRankTab(tab) {
     return;
   }
   panel.style.display = "";
-  panel.innerHTML = `<div class="team-sched-note">Loading...</div>`;
-  if (openRankTab === "cfp") renderCfpRankings(panel);
-  else if (openRankTab === "bracket") renderProjectedBracket(panel);
-  else if (openRankTab === "top25") renderRankings(panel);
-  else renderStandings(panel);
+  // Each tap renders into its own box, so a slow tab that finishes late
+  // can't cover the one picked after it.
+  const box = document.createElement("div");
+  box.innerHTML = `<div class="team-sched-note">Loading...</div>`;
+  panel.replaceChildren(box);
+  if (openRankTab === "cfp") renderCfpRankings(box);
+  else if (openRankTab === "bracket") renderProjectedBracket(box);
+  else if (openRankTab === "top25") renderRankings(box);
+  else renderStandings(box);
 }
 
 // Finds every team entry however ESPN nests conferences or divisions.

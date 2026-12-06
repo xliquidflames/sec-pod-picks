@@ -5353,7 +5353,7 @@ button.tourney-banner {
 .cfp-name { padding: 0 0.2rem; color: #fff; font-size: 0.6rem; font-weight: 900; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 .cfp-tile.sec { border-color: var(--accent-gold); }
 @media (min-width: 560px) { .cfp-rank { font-size: 0.75rem; min-width: 1.4rem; line-height: 1.4rem; } }
-.cfp-selection { margin: -0.15rem 0 0.4rem; color: var(--accent-gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.03em; text-align: center; text-transform: uppercase; }
+.cfp-selection { margin: -0.15rem 0 0.5rem; color: #cbd5e1; font-size: 0.8rem; font-weight: 700; text-align: center; }
 #rankingsCard .rank-tabs { margin-bottom: 0.1rem; }
 
 /* ---- Picks cards: each player's pick, easy to spot (common.js) ---- */

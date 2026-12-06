@@ -123,7 +123,8 @@
     <div id="weekContent">
       <div class="card elevated-card">
         <h2 class="section-title" id="weekHostTitle">Week 1 Info Hub</h2>
-        <div class="hub-action-row hub-split" style="margin-top: 0.4rem;">
+        <!-- Hidden when the week is a single game (index.js). -->
+        <div class="hub-action-row hub-split" id="hubExpandRow" style="margin-top: 0.4rem;">
           <div class="hub-group">
             <button type="button" class="btn-ctrl" onclick="toggleAllInlineDetails(true)">Expand All</button>
             <button type="button" class="btn-ctrl" onclick="toggleAllInlineDetails(false)">Collapse All</button>
