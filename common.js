@@ -2147,7 +2147,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
   pinMyCard();
 }
 
-// The picked team's logo stays bright with a gold ring; the other fades.
+// The picked team's logo gets a gold glow; the other stays as it is.
 function markPickedLogo(label, pick) {
   if (!pick || pick === "No Pick" || !/data-team=/.test(label || "")) return label;
   const key = escapeHtml(normalizeTeam(pick));
