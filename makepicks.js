@@ -95,6 +95,9 @@ async function initForm() {
   showAccountName(account);
 
   currentSchedule = await fetchEspnSchedule(targetWeek);
+  // Postseason: the Playoff games come from the bracket (filled out here in
+  // the Round 1 week), so only the bowls are left to pick.
+  if (targetWeek > RW) await setupBracket(account);
   renderForm();
   // Already entered: show those picks so they can be changed.
   const saved = await loadMyEntry(targetWeek, currentSchedule, account.name);
@@ -104,14 +107,27 @@ async function initForm() {
   }
   setupLockNote(account);
   preloadDetails(currentSchedule.map(g => g.eventId));
-  // The SEC Championship and bowls are a few games: details start open.
-  if (targetWeek >= RW) setAllCardDetails(true);
+  // The SEC Championship and bowls are a few games: details start open
+  // (not under the bracket, which is long enough).
+  if (targetWeek >= RW && bracket.mode !== "edit") setAllCardDetails(true);
   startLockCountdown();
 }
 
 function renderForm() {
   const container = document.getElementById("gamesList");
   const tbd = hasTbdGame(currentSchedule);
+  // A bracket and nothing else to pick this week.
+  if (bracket.mode === "view" && !currentSchedule.some(g => !g.isFinal && !pastPickCutoff(g.kickoff))) {
+    container.innerHTML = `<div class="bc-nothing">You already filled out your bracket. Nothing to pick this week.
+      <a class="btn-submit" href="${LEADERBOARD_PAGE}">Back to the Leaderboard</a></div>`;
+    const submit = document.getElementById("submitBtn");
+    if (submit) submit.style.display = "none";
+    return;
+  }
+  if (bracket.mode === "edit" && currentSchedule.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
   if (currentSchedule.length === 0 || tbd) {
     container.innerHTML = `<div style="text-align:center; color: var(--danger); padding: 1.5rem 0;">${tbd
       ? `The ${weekName(targetWeek)} matchups aren't set yet. Picks open once every team is known.`
@@ -193,6 +209,102 @@ function toggleUserLock(matchupKey) {
   if (!isLockWeek(targetWeek)) return;
   currentLockMatchupKey = (currentLockMatchupKey === matchupKey) ? null : matchupKey;
   refreshLockButtons(currentSchedule, currentLockMatchupKey, "Lock Of\nThe Week");
+}
+
+// ---- The CFP bracket (Bowls & CFP Round 1 week, and the rounds after) ----
+// mode "edit": filling it out, until the first Round 1 kickoff.
+// mode "view": it's locked in; its picks cover this week's Playoff games.
+// mode null: no bracket (they missed it), so Playoff games are picked weekly.
+const bracket = { mode: null, field: null, picks: {}, tiebreak: null };
+
+async function setupBracket(account) {
+  const cfpIds = new Set(cfpGames.map(g => g.eventId));
+  const { data } = await supabaseClient.from(PICKS_TABLE).select("*")
+    .eq("season", noteSeason()).eq("week_number", RW + 1).ilike("user_name", account.name);
+  const mine = bracketFromRows(data || []);
+  const field = await loadBracketField(mine ? [{ picks: { bracket: mine.bracket } }] : []);
+  if (!field) return;
+  bracket.field = field;
+  if (targetWeek === RW + 1 && bracketOpen()) {
+    bracket.mode = "edit";
+    if (mine) { bracket.picks = bracketTidy({ ...mine.bracket }, field); bracket.tiebreak = mine.tiebreak; }
+  } else if (mine) {
+    bracket.mode = "view";
+    bracket.picks = { ...mine.bracket };
+    bracket.tiebreak = mine.tiebreak;
+  } else {
+    return;
+  }
+  currentSchedule = currentSchedule.filter(g => !cfpIds.has(String(g.eventId)));
+  currentSchedule.forEach((g, i) => { g.id = i + 1; });
+  document.getElementById("gamesList").insertAdjacentHTML("beforebegin", `<div id="bracketSection"></div>`);
+  drawBracket();
+}
+
+function drawBracket() {
+  const box = document.getElementById("bracketSection");
+  if (!box) return;
+  const bowls = currentSchedule.length;
+  const bowlHead = bowls ? `<h2 class="section-title bc-bowls-head">Bowl Games</h2><p class="bc-note">Pick the winner of each bowl game with an SEC team.${isLockWeek(targetWeek) ? " Lock of the Week is optional." : ""}</p>` : "";
+  if (bracket.mode === "view") {
+    const weekGames = cfpGames.filter(g => g.week === targetWeek);
+    const lines = weekGames.map(g => {
+      const slot = bracketSlotOf(g, bracket.field);
+      const t = bracketTeam(bracket.field, slot && bracket.picks[slot]);
+      const opp = g.sides.map(s => s.name).join(" vs ");
+      return `<div class="bc-week-pick"><span>${escapeHtml(opp || "Playoff game")}</span><strong>${t ? `<img src="${bracketLogo(t.id)}" alt="" data-fixed-size> ${escapeHtml(t.name)}` : "No pick"}</strong></div>`;
+    }).join("");
+    box.innerHTML = `
+      <div class="bc-section">
+        <h2 class="section-title">&#127942; Your CFP Bracket</h2>
+        <p class="bc-note">Locked in. Your bracket's picks are your picks for this week's Playoff games. <a href="bracket.html">See the Bracket Challenge &rarr;</a></p>
+        ${lines}
+      </div>${bowlHead}`;
+    return;
+  }
+  const count = bracketCount(bracket.picks);
+  const champ = bracketTeam(bracket.field, bracket.picks.f);
+  const lock = bracketLockAt();
+  box.innerHTML = `
+    <div class="bc-section">
+      <h2 class="section-title">&#127942; Fill Out Your CFP Bracket</h2>
+      <p class="bc-note">Tap the team you think wins each game, and it moves on to the next round. Your bracket is your pick for every Playoff game, and it's scored for the Bracket Challenge too. It locks ${lock.toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}. <strong>${count} of 11</strong> picked.</p>
+      ${bracketHtml(bracket.picks, bracket.field, { editable: true, pickFn: "pickBracket" })}
+      <div class="bc-tiebreak">
+        <label for="bcTiebreak">Tiebreaker: total points in the title game${champ ? ` (your champion: ${escapeHtml(champ.name)})` : ""}</label>
+        <input type="number" class="form-field" id="bcTiebreak" min="0" max="250" inputmode="numeric" placeholder="e.g. 52" value="${bracket.tiebreak ?? ""}" oninput="bracket.tiebreak = this.value === '' ? null : parseInt(this.value, 10)">
+      </div>
+    </div>${bowlHead}`;
+}
+
+function pickBracket(slot, id) {
+  bracket.picks[slot] = id;
+  bracketTidy(bracket.picks, bracket.field);
+  const y = window.scrollY;
+  drawBracket();
+  window.scrollTo(0, y);
+}
+
+// For submitBallot (common.js): the bracket has to be complete, and goes in
+// with the picks.
+const bracketBeingFilled = () => bracket.mode === "edit";
+function beforeSubmitPicks() {
+  if (bracket.mode !== "edit") return true;
+  if (!bracketOpen()) { setStatus("var(--danger)", "Brackets are locked. Refresh the page."); return false; }
+  const left = 11 - bracketCount(bracket.picks);
+  if (left > 0) {
+    setStatus("var(--danger)", `Finish your bracket first: ${left} game${left === 1 ? "" : "s"} to go.`);
+    document.getElementById("bracketSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    return false;
+  }
+  if (bracket.tiebreak === null || isNaN(bracket.tiebreak) || bracket.tiebreak < 0 || bracket.tiebreak > 250) {
+    setStatus("var(--danger)", "Add your tiebreaker: total points in the title game.");
+    document.getElementById("bcTiebreak").focus();
+    return false;
+  }
+  userSelections.bracket = { field: bracket.field.map(t => ({ id: t.id, name: t.name })), ...bracket.picks };
+  userSelections.tiebreak = bracket.tiebreak;
+  return true;
 }
 
 initForm();

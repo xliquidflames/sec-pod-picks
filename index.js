@@ -509,7 +509,8 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
   // ESPN's logo for dark backgrounds, on the team's color (filled in once
   // the colors load), falling back to the regular logo.
   const pickBubble = (g, team, cls, extra = "") => {
-    const logo = logoOf(g, team) || "";
+    // A bracket pick whose team already lost isn't in this game (sec.js).
+    const logo = logoOf(g, team) || (typeof bracketLogoByName === "function" ? bracketLogoByName(team) : "") || "";
     const id = (logo.match(/\/500\/(\d+)\.png/) || [])[1] || "";
     const dark = id ? logo.replace("/500/", "/500-dark/") : "";
     const inner = logo
@@ -1017,7 +1018,9 @@ async function renderActiveWeek() {
   const games = weekSchedules[activeWeek] || [];
   // No picks while any matchup is still TBD (bowls and playoffs).
   const cta = document.getElementById("ctaBtn");
-  if (cta && hasTbdGame(games)) cta.style.display = "none";
+  // Playoff games are picked through the bracket, which only needs the seeds.
+  const cfpIds = new Set((typeof cfpGames !== "undefined" ? cfpGames : []).map(g => g.eventId));
+  if (cta && hasTbdGame(games.filter(g => !cfpIds.has(String(g.eventId))))) cta.style.display = "none";
   const rows = allWeekRows.filter(r => r.week_number === activeWeek);
   const hostRows = rows.filter(r => r.is_host === true);
   const cousinRows = rows.filter(r => r.is_host === false);

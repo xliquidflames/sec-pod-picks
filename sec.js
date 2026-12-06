@@ -18,9 +18,14 @@ if (GUEST_SEASON) SITE.players = { one: "Guest", many: "Guests" };
 
 const scoreboardUrl = week => `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=8&seasontype=2&dates=${SEASON.football}&week=${week}&limit=100`;
 
-// Lock of the Week runs Week 2 up to the SEC Championship: not Week 1, the
-// SEC Championship or the postseason.
-const isLockWeek = week => week >= 2 && week < RW;
+// Lock of the Week runs Week 2 up to the SEC Championship, then again in the
+// postseason: not Week 1 or the SEC Championship.
+const isLockWeek = week => (week >= 2 && week < RW) || week > RW;
+// The Lock is required in the regular season, optional in the postseason
+// (bowl games only; the Playoff games come from the bracket).
+const lockRequired = week => week >= 2 && week < RW;
+// Postseason weeks: everyone can write a take about anything, lock or not.
+const isOpenTakeWeek = week => week > RW;
 
 // The SEC Championship is one game and no lock, so every player can add a
 // take on their pick instead (common.js, isSoloTakeWeek).
@@ -37,6 +42,7 @@ const ESPN_CFB_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/footb
 const POSTSEASON_URL = `${ESPN_CFB_SCOREBOARD}?seasontype=3&dates=${SEASON.football}1201-${SEASON.hoops}0131&limit=300`;
 
 let postseasonLoad = null;
+let cfpGames = [];   // the Playoff games, filled by loadPostseason (the bracket uses them)
 let postseasonSource = "";   // which ESPN request worked (the import page shows it)
 function loadPostseason() {
   return (postseasonLoad ||= (async () => {
@@ -103,6 +109,20 @@ function loadPostseason() {
       }
       byWeek[w].push(ev);
     });
+    // The Playoff games on their own, for the bracket (cfpGames below).
+    cfpGames = events.filter(ev => cfpWeek(ev)).map(ev => {
+      const comp = (ev.competitions || [])[0] || {};
+      const sides = (comp.competitors || []).map(c => ({
+        id: String((c.team && c.team.id) || c.id || ""),
+        name: cleanTeamName((c.team && (c.team.shortDisplayName || c.team.name)) || ""),
+        won: c.winner === true,
+        score: parseInt(c.score && typeof c.score === "object" ? c.score.value : c.score, 10)
+      }));
+      return {
+        eventId: String(ev.id), week: cfpWeek(ev), kickoff: dateOf(ev), sides,
+        done: !!(comp.status && comp.status.type && comp.status.type.completed)
+      };
+    });
     return { byWeek, currentTime };
   })());
 }
@@ -116,6 +136,246 @@ async function playoffStarted() {
   const kicks = Object.values(byWeek).flat().filter(ev => /playoff|cfp/i.test(noteOf(ev)))
     .map(ev => Date.parse((((ev.competitions || [])[0]) || {}).date || ev.date)).filter(t => !isNaN(t));
   return kicks.length > 0 && Math.min(...kicks) <= Date.now();
+}
+
+// ---- The CFP bracket ----
+// Everyone fills out the whole Playoff bracket on the Bowls & CFP Round 1
+// picks page, saved in that week's entry as picks.bracket (the 12 teams by
+// seed, then a team id for each game) and picks.tiebreak (the title game's
+// total points). It locks at the first Round 1 kickoff. Each later round's
+// Playoff games then count as that week's picks (applyBracketPicks), and
+// bracket.html scores the whole bracket for the Bracket Challenge.
+//
+// The 12-team bracket: Round 1 is 5-12, 8-9, 6-11 and 7-10; the top four
+// wait in the quarterfinals; the semis pair the 4/5/12 and 1/8/9 sides, and
+// the 3/6/11 and 2/7/10 sides.
+const BRACKET_SLOTS = {
+  r1a: { seeds: [5, 12] }, r1b: { seeds: [8, 9] }, r1c: { seeds: [6, 11] }, r1d: { seeds: [7, 10] },
+  qfa: { seed: 4, from: ["r1a"] }, qfb: { seed: 1, from: ["r1b"] }, qfc: { seed: 3, from: ["r1c"] }, qfd: { seed: 2, from: ["r1d"] },
+  sfa: { from: ["qfa", "qfb"] }, sfb: { from: ["qfc", "qfd"] },
+  f: { from: ["sfa", "sfb"] }
+};
+const BRACKET_ROUNDS = [
+  { name: "First Round", points: 1, slots: ["r1a", "r1b", "r1c", "r1d"] },
+  { name: "Quarterfinals", points: 2, slots: ["qfa", "qfb", "qfc", "qfd"] },
+  { name: "Semifinals", points: 4, slots: ["sfa", "sfb"] },
+  { name: "National Championship", points: 8, slots: ["f"] }
+];
+const BRACKET_ORDER = BRACKET_ROUNDS.flatMap(r => r.slots);
+const BRACKET_POINTS = Object.fromEntries(BRACKET_ROUNDS.flatMap(r => r.slots.map(slot => [slot, r.points])));
+// Every seed that can reach each game.
+const BRACKET_SEEDS = (() => {
+  const out = {};
+  BRACKET_ORDER.forEach(slot => {
+    const s = BRACKET_SLOTS[slot];
+    out[slot] = new Set([...(s.seeds || []), ...(s.seed ? [s.seed] : []), ...(s.from || []).flatMap(f => [...out[f]])]);
+  });
+  return out;
+})();
+const bracketLogo = id => id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png` : "";
+
+// The 12 teams by seed, [{ id, name, seed }]: the committee's seedings
+// from ESPN, or (once ESPN moves on) the field saved with any bracket.
+let bracketField = null;
+async function loadBracketField(rows) {
+  if (bracketField) return bracketField;
+  try {
+    const { seeds } = await loadCfpPolls();
+    if (seeds && seeds.ranks.length >= 12) {
+      bracketField = seeds.ranks.slice().sort((a, b) => a.current - b.current).slice(0, 12).map((r, i) => {
+        const t = r.team || {};
+        return { id: String(t.id || ""), name: t.location || t.shortDisplayName || t.name || "", seed: i + 1 };
+      });
+      return bracketField;
+    }
+  } catch (e) { console.error("seedings", e); }
+  const saved = (rows || []).map(r => (parseUserPicks(r.picks).bracket || {}).field).find(f => Array.isArray(f) && f.length === 12);
+  if (saved) bracketField = saved.map((t, i) => ({ id: String(t.id), name: t.name, seed: i + 1 }));
+  return bracketField;
+}
+
+const bracketTeam = (field, id) => (field || []).find(t => t.id === id) || null;
+
+// The two teams in a game, from the given winners (a bracket, or the real
+// results); null where it isn't known yet.
+function bracketTeamsIn(slot, winners, field) {
+  const s = BRACKET_SLOTS[slot];
+  const seedId = n => ((field || [])[n - 1] || {}).id || null;
+  if (s.seeds) return s.seeds.map(seedId);
+  if (s.seed) return [seedId(s.seed), winners[s.from[0]] || null];
+  return s.from.map(f => winners[f] || null);
+}
+
+// Taking a team out of a game takes it out of every later game too.
+function bracketTidy(picks, field) {
+  BRACKET_ORDER.forEach(slot => {
+    if (picks[slot] && !bracketTeamsIn(slot, picks, field).includes(picks[slot])) delete picks[slot];
+  });
+  return picks;
+}
+const bracketCount = picks => BRACKET_ORDER.filter(slot => picks && picks[slot]).length;
+
+// Brackets lock when the first Round 1 game kicks off (after the usual grace).
+function bracketLockAt() {
+  const first = cfpGames.filter(g => g.week === RW + 1 && !isNaN(g.kickoff)).map(g => g.kickoff.getTime());
+  return first.length ? new Date(Math.min(...first)) : null;
+}
+function bracketInTime(at) {
+  const lock = bracketLockAt();
+  const t = new Date(at).getTime();
+  if (!lock || isNaN(t)) return true;
+  return t - lock.getTime() <= (typeof graceFor === "function" ? graceFor(t) : 0);
+}
+const bracketOpen = () => { const lock = bracketLockAt(); return !!lock && Date.now() < lock.getTime(); };
+
+// The bracket that counts from a player's entries for the week: the last one
+// saved before the lock (hosts' brackets are saved by admins, any time).
+function bracketFromRows(rows) {
+  const sorted = [...rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const r = sorted[i];
+    const p = parseUserPicks(r.picks);
+    if (p.bracket && (r.is_host || bracketInTime(r.created_at))) return { bracket: p.bracket, tiebreak: p.tiebreak ?? null };
+  }
+  return null;
+}
+
+// Hooks for common.js: an entry's bracket survives merging and late picks.
+function carryBracket(rows, picks) {
+  if (!rows.length || rows[0].week_number !== RW + 1) return;
+  const b = bracketFromRows(rows);
+  delete picks.bracket; delete picks.tiebreak;
+  if (b) { picks.bracket = b.bracket; picks.tiebreak = b.tiebreak; }
+}
+function dropLateBracket(row) {
+  if (row.is_host || row.week_number !== RW + 1) return;
+  const p = parseUserPicks(row.picks);
+  if (p.bracket && !bracketInTime(row.created_at)) {
+    const { bracket, tiebreak, ...rest } = p;
+    row.picks = rest;
+  }
+}
+
+// Which bracket game an ESPN Playoff game is.
+function bracketSlotOf(game, field) {
+  const round = BRACKET_ROUNDS[game.week - RW - 1];
+  if (!round) return null;
+  const seeds = game.sides.map(s => (bracketTeam(field, s.id) || {}).seed).filter(Boolean);
+  if (!seeds.length) return null;
+  return round.slots.find(slot => seeds.every(n => BRACKET_SEEDS[slot].has(n))) || null;
+}
+
+// The real winners so far, slot -> team id, and the title game's total.
+function bracketResults(field) {
+  const results = {};
+  let finalTotal = null;
+  cfpGames.forEach(g => {
+    const slot = bracketSlotOf(g, field);
+    const winner = g.done && g.sides.find(s => s.won);
+    if (slot && winner) results[slot] = winner.id;
+    if (slot === "f" && g.done) finalTotal = g.sides.reduce((sum, s) => sum + (isNaN(s.score) ? 0 : s.score), 0);
+  });
+  return { results, finalTotal };
+}
+
+function bracketLosers(results, field) {
+  return new Set(BRACKET_ORDER.filter(slot => results[slot])
+    .flatMap(slot => bracketTeamsIn(slot, results, field).filter(id => id && id !== results[slot])));
+}
+
+// { points, max, right } for a bracket against the results so far.
+function bracketScore(picks, results, field) {
+  const out = bracketLosers(results, field);
+  let points = 0, max = 0, right = 0;
+  BRACKET_ORDER.forEach(slot => {
+    const pick = picks && picks[slot];
+    if (!pick) return;
+    if (results[slot]) {
+      if (results[slot] === pick) { points += BRACKET_POINTS[slot]; max += BRACKET_POINTS[slot]; right++; }
+    } else if (!out.has(pick)) max += BRACKET_POINTS[slot];
+  });
+  return { points, max, right };
+}
+
+// The bracket, round by round. editable: pickFn(slot, id) runs on a tap.
+// results: marks each pick right or wrong.
+function bracketHtml(picks, field, { editable = false, pickFn = "", results = null } = {}) {
+  const out = results ? bracketLosers(results, field) : new Set();
+  const waiting = (slot, side) => {
+    const s = BRACKET_SLOTS[slot];
+    const from = BRACKET_SLOTS[s.seed ? s.from[0] : s.from[side]];
+    return from.seeds ? `Winner of #${from.seeds[0]} / #${from.seeds[1]}` : "Pick the game before";
+  };
+  return BRACKET_ROUNDS.map(round => `
+    <div class="bc-round">
+      <div class="bc-round-head"><span>${round.name}</span><span>${round.points} pt${round.points > 1 ? "s" : ""} each</span></div>
+      ${round.slots.map(slot => `<div class="bc-game">${bracketTeamsIn(slot, picks, field).map((id, side) => {
+        const t = bracketTeam(field, id);
+        if (!t) return `<div class="bc-team empty"><span class="bc-seed"></span><span class="bc-name">${waiting(slot, side)}</span></div>`;
+        const picked = picks[slot] === id;
+        const state = picked && results ? (results[slot] ? (results[slot] === id ? "right" : "wrong") : out.has(id) ? "out" : "") : "";
+        const mark = state === "right" ? `<span class="bc-mark ok">&#10003;</span>` : state ? `<span class="bc-mark no">&#10007;</span>` : "";
+        const won = results && !picked && results[slot] === id ? `<span class="bc-real">Won</span>` : "";
+        const inner = `<span class="bc-seed">${t.seed}</span><img src="${bracketLogo(t.id)}" alt="" data-fixed-size onerror="this.style.visibility='hidden'"><span class="bc-name">${escapeHtml(t.name)}</span>${mark}${won}`;
+        return editable
+          ? `<button type="button" class="bc-team${picked ? " picked" : ""}" onclick="${pickFn}('${slot}', '${t.id}')">${inner}</button>`
+          : `<div class="bc-team${picked ? ` picked ${state}` : ""}">${inner}</div>`;
+      }).join("")}</div>`).join("")}
+    </div>`).join("");
+}
+
+// The logo for a Playoff team by name, for a bracket pick shown on a game
+// its team isn't in (it lost earlier).
+function bracketLogoByName(name) {
+  const t = (bracketField || []).find(x => normalizeTeam(x.name) === normalizeTeam(name || ""));
+  return t ? bracketLogo(t.id) : "";
+}
+
+// Every player's bracket, by lower-case name (and hosts by their name),
+// filled by applyBracketPicks for the cards and the Bracket Challenge.
+let bracketsByName = {};
+
+// Puts each bracket's Playoff picks into its owner's entries, week by week,
+// as their picks for those games. A pick whose team is already out still
+// counts, as a miss.
+async function applyBracketPicks() {
+  bracketsByName = {};
+  if (!cfpGames.length) return;
+  const holders = allWeekRows.filter(r => r.week_number === RW + 1 && parseUserPicks(r.picks).bracket);
+  if (!holders.length) return;
+  const field = await loadBracketField(holders);
+  if (!field) return;
+  holders.forEach(h => {
+    const { bracket, tiebreak } = parseUserPicks(h.picks);
+    bracketsByName[`${h.is_host ? "host:" : ""}${(h.user_name || "").toLowerCase()}`] = { bracket, tiebreak: tiebreak ?? null };
+    cfpGames.forEach(g => {
+      const slot = bracketSlotOf(g, field);
+      const pickId = slot && bracket[slot];
+      if (!pickId) return;
+      const side = g.sides.find(s => s.id === pickId);
+      const name = side ? side.name : (bracketTeam(field, pickId) || {}).name;
+      if (!name) return;
+      let row = allWeekRows.find(r => r.week_number === g.week && !!r.is_host === !!h.is_host
+        && (r.user_name || "").toLowerCase() === (h.user_name || "").toLowerCase());
+      if (!row) {
+        row = { user_name: h.user_name, week_number: g.week, is_host: h.is_host, user_id: h.user_id, season: h.season, created_at: h.created_at, picks: {} };
+        allWeekRows.push(row);
+      }
+      row.picks = { ...parseUserPicks(row.picks), [g.eventId]: name };
+    });
+  });
+}
+
+// One line on a player's card in a Playoff week: their champion and points.
+function bracketCardLine(name, isHost) {
+  if (!(activeWeek > RW) || !bracketField) return "";
+  const b = bracketsByName[`${isHost ? "host:" : ""}${(name || "").toLowerCase()}`];
+  if (!b) return "";
+  const { results } = bracketResults(bracketField);
+  const s = bracketScore(b.bracket, results, bracketField);
+  const champ = bracketTeam(bracketField, b.bracket.f);
+  return `<a class="bc-card-line" href="bracket.html?name=${encodeURIComponent(name)}" onclick="event.stopPropagation()">
+    &#127942; CFP Bracket${champ ? ` · Champion <img src="${bracketLogo(champ.id)}" alt="" data-fixed-size> ${escapeHtml(champ.name)}` : ""} · ${s.points} pt${s.points === 1 ? "" : "s"} &rarr;</a>`;
 }
 
 // Replaces common.js's version: regular weeks come straight from ESPN, and

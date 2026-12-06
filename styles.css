@@ -5580,13 +5580,7 @@ button.bc-team { cursor: pointer; }
 .bc-tiebreak { margin: 0.4rem 0 1rem; }
 .bc-tiebreak label { display: block; margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.9rem; font-weight: 800; }
 .bc-tiebreak .form-field { max-width: 9rem; }
-.bc-savebar { position: sticky; bottom: 0; z-index: 5; margin: 0 -1.25rem -1.25rem; padding: 0.75rem 1.25rem 1.25rem; border-radius: 0 0 12px 12px; border-top: 1px solid var(--border-color); background: var(--bg-card); }
-.bc-savebar .status-alert { margin: 0 0 0.6rem; }
-.bc-savebar .status-alert:empty { display: none; }
-.bc-savebar .btn-submit { width: 100%; }
-.bc-savebar .btn-submit:disabled { opacity: 0.55; cursor: default; }
 .bc-signin { display: block; margin-bottom: 1.2rem; text-align: center; text-decoration: none; }
-.bc-preview { opacity: 0.75; }
 .bc-head, .bc-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2.2rem 4.2rem; align-items: center; gap: 0.5rem; }
 .bc-head { padding: 0 0.6rem 0.35rem; color: var(--text-muted); font-size: 0.7rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 .bc-head span:nth-child(3) { text-align: center; }
@@ -5600,3 +5594,15 @@ button.bc-team { cursor: pointer; }
 .bc-pts { color: var(--accent-gold); font-size: 1.15rem; font-weight: 900; text-align: right; }
 .bc-pts small { color: var(--text-muted); font-size: 0.75rem; }
 .bk-challenge { display: block; width: fit-content; margin: 0 auto 0.8rem; text-decoration: none; }
+.bc-section { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+.bc-bowls-head { margin-top: 0.5rem; }
+.bc-week-pick { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; margin-bottom: 0.4rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); font-size: 0.9rem; }
+.bc-week-pick span { color: var(--text-muted); }
+.bc-week-pick strong { display: flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.bc-week-pick img, .bc-card-line img { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.bc-nothing { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0; color: var(--text-main); font-weight: 800; text-align: center; }
+.bc-nothing .btn-submit { text-decoration: none; }
+.bc-card-line { display: block; margin: 0.2rem 0 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; background: rgba(251, 191, 36, 0.08); color: var(--text-main); font-size: 0.85rem; font-weight: 800; text-decoration: none; }
+.bc-host-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
+.bc-host-tabs .btn-ctrl.active { background: var(--accent-gold); color: #111; }
+.bc-host { color: var(--text-muted); font-size: 0.62rem; font-weight: 900; letter-spacing: 1px; }

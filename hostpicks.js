@@ -24,7 +24,7 @@ function saveDraft(host) {
   // Games emptied out, so a restored draft clears them too.
   const cleared = [...(st.cleared || [])];
   try {
-    localStorage.setItem(draftKey(host), JSON.stringify({ picks, scores: st.scores, lock: st.lock, cleared }));
+    localStorage.setItem(draftKey(host), JSON.stringify({ picks, scores: st.scores, lock: st.lock, cleared, bracket: st.picks.bracket, tiebreak: st.picks.tiebreak }));
   } catch (_) {}
   setStatus("var(--accent-gold)", "Not saved yet.");
 }
@@ -93,6 +93,60 @@ async function loadSchedule() {
   currentSchedule = await fetchEspnSchedule(week);
   renderCards();
   await fetchExistingHostData();
+  await setupHostBrackets();
+}
+
+// ---- Each host's CFP bracket (Bowls & CFP Round 1 week) ----
+// Their bracket is their pick for every Playoff game (sec.js). Admins can
+// change it any time.
+let bracketHost = HOSTS[0];
+let hostBracketField = null;
+
+async function setupHostBrackets() {
+  const old = document.getElementById("hostBracket");
+  if (old) old.remove();
+  if (weekNum() !== RW + 1) return;
+  hostBracketField = await loadBracketField(HOSTS.map(host => ({ picks: hostState[host].picks })));
+  if (!hostBracketField) return;
+  document.getElementById("gamesContainer").insertAdjacentHTML("beforebegin", `<div id="hostBracket" class="bc-section"></div>`);
+  drawHostBracket();
+}
+
+function drawHostBracket() {
+  const box = document.getElementById("hostBracket");
+  if (!box) return;
+  const st = hostState[bracketHost];
+  const picks = bracketTidy({ ...(st.picks.bracket || {}) }, hostBracketField);
+  const count = bracketCount(picks);
+  box.innerHTML = `
+    <h2 class="section-title">&#127942; CFP Brackets</h2>
+    <p class="bc-note">Each host's bracket is their pick for every Playoff game, all the way through. Scores entered below for Playoff games still count for the closest-score badges, but the bracket decides the pick.</p>
+    <div class="bc-host-tabs">${HOSTS.map(host => `<button type="button" class="btn-ctrl${host === bracketHost ? " active" : ""}" onclick="bracketHost = '${host}'; drawHostBracket()">${host} <small>${bracketCount(hostState[host].picks.bracket)}/11</small></button>`).join("")}</div>
+    <p class="bc-note"><strong>${bracketHost}: ${count} of 11</strong> picked.</p>
+    ${bracketHtml(picks, hostBracketField, { editable: true, pickFn: "pickHostBracket" })}
+    <div class="bc-tiebreak">
+      <label for="hbTiebreak">${bracketHost}'s tiebreaker: total points in the title game</label>
+      <input type="number" class="form-field" id="hbTiebreak" min="0" max="250" inputmode="numeric" value="${st.picks.tiebreak ?? ""}" oninput="setHostTiebreak(this.value)">
+    </div>`;
+}
+
+function pickHostBracket(slot, id) {
+  const st = hostState[bracketHost];
+  const picks = { ...(st.picks.bracket || {}) };
+  picks[slot] = id;
+  bracketTidy(picks, hostBracketField);
+  delete picks.field;
+  st.picks.bracket = { field: hostBracketField.map(t => ({ id: t.id, name: t.name })), ...picks };
+  saveDraft(bracketHost);
+  const y = window.scrollY;
+  drawHostBracket();
+  window.scrollTo(0, y);
+}
+
+function setHostTiebreak(value) {
+  const n = parseInt(value, 10);
+  hostState[bracketHost].picks.tiebreak = isNaN(n) ? null : n;
+  saveDraft(bracketHost);
 }
 
 function renderCards() {
@@ -285,6 +339,7 @@ function restoreDraft(host) {
     }
   });
   st.lock = draft.lock || null;
+  if (draft.bracket) { st.picks.bracket = draft.bracket; st.picks.tiebreak = draft.tiebreak ?? null; }
   st.dirty = true;
 }
 

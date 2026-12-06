@@ -1005,7 +1005,7 @@ function setupSeasonPick() {
 document.addEventListener("DOMContentLoaded", setupSeasonPick);
 
 // Keys in a saved picks object that aren't picks.
-const NON_PICK_KEYS = ["lock_game_id", "lock_matchup_key", "scores"];
+const NON_PICK_KEYS = ["lock_game_id", "lock_matchup_key", "scores", "bracket", "tiebreak"];
 
 const crudeName = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -1214,6 +1214,7 @@ function dropLatePicks(row) {
   // A season from before the site (sec.js, GUEST_SEASON) has no real
   // submission times: its picks were made on the show, before the games.
   if (typeof GUEST_SEASON !== "undefined" && GUEST_SEASON) return;
+  if (typeof dropLateBracket === "function") dropLateBracket(row);
   const at = new Date(row.created_at).getTime();
   if (isNaN(at)) return;
   const picks = { ...parseUserPicks(row.picks) };
@@ -1272,6 +1273,8 @@ function mergeEntryRows(rows, games) {
     lock = game;
   });
   if (lock) picks.lock_matchup_key = lock.matchupKey;
+  // SEC football's Playoff bracket (sec.js): the one saved before it locked.
+  if (typeof carryBracket === "function") carryBracket(sorted, picks);
 
   return { ...sorted[sorted.length - 1], id: first.id, created_at: first.created_at, picks, changed: true };
 }
@@ -1355,6 +1358,8 @@ async function loadAllSeasonData() {
     await Promise.all([...uniqueWeeks.map(fetchEspnSchedule), loadPlayerFavorites(), loadLockNotes()]);
     allWeekRows = [...groups.values()].map(g => g.length > 1 ? mergeEntryRows(g, weekSchedules[g[0].week_number] || []) : g[0]);
     allWeekRows.forEach(dropLatePicks);
+    // SEC football: each Playoff bracket's picks count as weekly picks.
+    if (typeof applyBracketPicks === "function") await applyBracketPicks();
     computeWeeklyChampions();
     renderAccountBar();
 
@@ -2052,6 +2057,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
       </div>
       <div class="cousin-picks-body">
         ${cardBadgesHtml(c.user_name, path ? `<span class="path-chip ${path.isLeader ? 'leader' : ''}">${path.chip}</span>` : '')}
+        ${typeof bracketCardLine === "function" ? bracketCardLine(c.user_name) : ""}
         ${isMe(c.user_name) ? '' : yourSeasonHtml(path, seasons[c.user_name], c.user_name)}
         ${games.map(g => {
           const uPick = getMatchedUserPick(picks, g) || "No Pick";
@@ -2068,6 +2074,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
             ${g === takeGame ? lockTakeHtml(c.user_name, g, uPick) : ''}
           `;
         }).join("")}
+        ${takesOn && !takeGame && isOpenTake(activeWeek) ? lockTakeHtml(c.user_name, null, null) : ""}
       </div>
     `;
     listContainer.appendChild(item);
@@ -2272,18 +2279,23 @@ async function submitBallot() {
   if (!username) return setStatus("var(--danger)", "Please enter your handle or name.");
   if (typeof hasTbdGame === "function" && hasTbdGame(currentSchedule)) return setStatus("var(--danger)", "Some matchups aren't set yet.");
 
+  // The page's own checks first (SEC football's Playoff bracket); false stops.
+  if (typeof beforeSubmitPicks === "function" && !beforeSubmitPicks()) return;
+  const fillingBracket = typeof bracketBeingFilled === "function" && bracketBeingFilled();
+
   // Games already started can't be picked, so they aren't required.
   const pickableGames = currentSchedule.filter(g => !g.isFinal && !pastPickCutoff(g.kickoff));
-  if (pickableGames.length === 0) {
+  if (pickableGames.length === 0 && !fillingBracket) {
     return setStatus("var(--danger)", "Every game this week has already started or been played — there's nothing left to submit picks for.");
   }
 
-  const pickedGameCount = Object.keys(userSelections).filter(k => k !== "lock_matchup_key").length;
+  const pickedGameCount = Object.keys(userSelections).filter(k => !NON_PICK_KEYS.includes(k)).length;
   if (pickedGameCount < pickableGames.length) {
     return setStatus("var(--danger)", `Please make selections for all ${pickableGames.length} remaining games.`);
   }
 
-  if (isLockWeek(targetWeek) && !currentLockMatchupKey && !lockFrozenKey) {
+  const mustLock = typeof lockRequired === "function" ? lockRequired(targetWeek) : isLockWeek(targetWeek);
+  if (mustLock && !currentLockMatchupKey && !lockFrozenKey) {
     return setStatus("var(--danger)", "Please select your Lock of the Week pick before submitting.");
   }
 
@@ -2292,7 +2304,7 @@ async function submitBallot() {
   const possibleMatch = findPossibleNameMatch(username);
   if (possibleMatch) finalUsername = await confirmNameMatch(username, possibleMatch);
 
-  if (isLockWeek(targetWeek)) userSelections.lock_matchup_key = lockFrozenKey || currentLockMatchupKey;
+  if (isLockWeek(targetWeek) && (lockFrozenKey || currentLockMatchupKey)) userSelections.lock_matchup_key = lockFrozenKey || currentLockMatchupKey;
   else delete userSelections.lock_matchup_key;
 
   submitBtn.disabled = true;
@@ -2370,6 +2382,9 @@ const LOCK_NOTE_MAX = 140;
 // player can write a take on their pick.
 const isSoloTakeWeek = week => typeof isTakeWeek === "function" && isTakeWeek(week);
 const hasTakes = week => typeof isLockWeek !== "function" || isLockWeek(week) || isSoloTakeWeek(week);
+// A week where a take can be about anything, with or without a lock (SEC
+// football's postseason, sec.js).
+const isOpenTake = week => typeof isOpenTakeWeek === "function" && isOpenTakeWeek(week);
 // The game a take is about: the player's lock, or the solo week's game.
 function takeGameOf(picks, games, week) {
   if (isSoloTakeWeek(week)) {
@@ -2432,9 +2447,10 @@ function lockTakeHtml(name, game, pick) {
   const n = lockNoteOf(name);
   if (!n) return "";
   const mine = myNoteUserId && n.user_id === myNoteUserId && !SEASON.past;
-  const started = !game || game.isFinal || pastPickCutoff(game.kickoff);
+  // A take with no game (an open-take week, sec.js) stays editable.
+  const started = game ? game.isFinal || pastPickCutoff(game.kickoff) : !isOpenTake(activeWeek);
   return `<div class="lock-take" data-name="${escapeHtml(name)}" data-key="${game ? game.matchupKey : ""}" data-pick="${escapeHtml(pick || "")}">
-    <div class="lock-takes-who"><strong>${escapeHtml(name)}</strong> ${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}${escapeHtml(lockMatchText(pick, game))}</div>
+    <div class="lock-takes-who"><strong>${escapeHtml(name)}</strong> ${game ? `${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}${escapeHtml(lockMatchText(pick, game))}` : ""}</div>
     &#128172; ${escapeHtml(n.note)}${mine ? `
     <span class="lock-take-own">${started ? "" : `<button type="button" onclick="event.stopPropagation(); editMyLockNote(this)">Edit</button>`}
     <button type="button" onclick="event.stopPropagation(); deleteMyLockNote(this)">Delete</button></span>` : ""}
@@ -2530,7 +2546,7 @@ function renderLockTakes(games, rows) {
     if (!n) return null;
     const picks = parseUserPicks(c.picks);
     const game = takeGameOf(picks, games, activeWeek);
-    if (!game) return null;
+    if (!game) return isOpenTake(activeWeek) ? { name: c.user_name, pick: null, game: null, cls: "", note: n.note, authorId: n.user_id } : null;
     const pick = getMatchedUserPick(picks, game) || "No Pick";
     return { name: c.user_name, pick, game, cls: getPickClass(pick, game, activeWeek), note: n.note, authorId: n.user_id };
   }).filter(Boolean);
@@ -2546,13 +2562,13 @@ function renderLockTakes(games, rows) {
   const open = !body || body.classList.contains("open") ? " open" : "";
   card.innerHTML = `
     <div class="lock-takes-head" onclick="this.nextElementSibling.classList.toggle('open')">
-      <h2 class="section-title">&#128172; ${isSoloTakeWeek(activeWeek) ? "Takes" : "Lock Takes"} <span class="lock-takes-count">${takes.length}</span></h2>
+      <h2 class="section-title">&#128172; ${isSoloTakeWeek(activeWeek) || isOpenTake(activeWeek) ? "Takes" : "Lock Takes"} <span class="lock-takes-count">${takes.length}</span></h2>
       <span style="color: var(--accent-gold); font-weight: bold;">+</span>
     </div>
     <div class="lock-takes-body${open}">
       ${takes.map(t => `
         <div class="lock-takes-item">
-          <div class="lock-takes-who"><strong>${escapeHtml(t.name)}</strong> ${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}<span class="${t.cls}">${escapeHtml(lockMatchText(t.pick, t.game))}</span></div>
+          <div class="lock-takes-who"><strong>${escapeHtml(t.name)}</strong> ${t.game ? `${isSoloTakeWeek(activeWeek) ? "" : `<span class="lock-badge">LOCKED</span> `}<span class="${t.cls}">${escapeHtml(lockMatchText(t.pick, t.game))}</span>` : ""}</div>
           <div class="lock-takes-note">${escapeHtml(t.note)}</div>
           ${reactionsHtml(t.authorId)}
         </div>`).join("")}
@@ -2568,6 +2584,7 @@ async function setupLockNote(account) {
   if (SEASON.past) return;
   if (!hasTakes(targetWeek)) return;
   const solo = isSoloTakeWeek(targetWeek);
+  const open = isOpenTake(targetWeek);
   const submit = document.getElementById("submitBtn");
   if (!submit || !account || !account.user) return;
   myLockNote.userId = account.user.id;
@@ -2576,9 +2593,9 @@ async function setupLockNote(account) {
   myLockNote.saved = (data && data.note) || "";
   submit.insertAdjacentHTML("beforebegin", `
     <div class="lock-note" id="lockNoteBox">
-      <label class="lock-note-label" for="lockNoteInput">&#128172; ${solo ? "Your Take" : "Lock Take"} <span>(optional)</span></label>
+      <label class="lock-note-label" for="lockNoteInput">&#128172; ${solo || open ? "Your Take" : "Lock Take"} <span>(optional)</span></label>
       <div class="lock-note-for" id="lockNoteFor"></div>
-      <textarea id="lockNoteInput" maxlength="${LOCK_NOTE_MAX}" rows="2" placeholder="${solo ? "Why this pick?" : "Why this lock?"} A sentence or two."></textarea>
+      <textarea id="lockNoteInput" maxlength="${LOCK_NOTE_MAX}" rows="2" placeholder="${open ? "Give us a hot take about the bowls or the CFP, cuz." : `${solo ? "Why this pick?" : "Why this lock?"} A sentence or two.`}"></textarea>
       <div class="lock-note-row">
         <span class="lock-note-count" id="lockNoteCount"></span>
         <button type="button" class="lock-note-btn" id="lockNoteDelete" onclick="deleteLockNoteHere(this)">Delete</button>
@@ -2622,6 +2639,7 @@ function updateLockNoteFor() {
   const lockText = team ? lockMatchText(team, lockGame) : null;
   const what = isSoloTakeWeek(targetWeek) ? "pick" : "lock";
   line.textContent = what === "pick" && !team ? (frozen ? "The game has kicked off, so takes are closed." : "Pick a side, then say why.")
+    : !key && isOpenTake(targetWeek) ? "About anything this week: the bowls, the Playoff, your bracket."
     : !key ? "Pick your Lock of the Week, then say why."
     : frozen ? `Your ${what}: ${lockText || "picked"}. It has kicked off, so the take can't change now. You can still delete it.`
     : `Your ${what}: ${lockText || "pick a side for it"}`;
@@ -2647,7 +2665,7 @@ async function saveLockNote(quiet) {
   if (!note) return deleteLockNote(quiet);
   const solo = isSoloTakeWeek(targetWeek);
   const key = solo ? takeTarget().key : (typeof currentLockMatchupKey !== "undefined" ? currentLockMatchupKey : null);
-  if (!key || (solo && !userSelections[key])) {
+  if ((!key && !isOpenTake(targetWeek)) || (solo && !userSelections[key])) {
     lockNoteStatus("var(--danger)", solo ? "Pick a side first." : "Pick your Lock of the Week first.");
     return false;
   }
