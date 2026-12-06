@@ -396,10 +396,23 @@ async function renderRankings(body) {
 
 const BRACKET_PODS = [[4, 5, 12], [1, 8, 9], [3, 6, 11], [2, 7, 10]];
 
-async function loadCfpPoll() {
+// The committee's polls in ESPN's feed: its rankings (the Top 25) and,
+// from Selection Day, its seedings (the 12 teams in the field, by seed).
+async function loadCfpPolls() {
   const data = await loadRankingsFeed();
-  return (data.rankings || []).find(p => p.ranks && p.ranks.length &&
-    (/cfp/i.test(p.type || "") || /playoff/i.test(`${p.name || ""} ${p.shortName || ""}`))) || null;
+  const text = p => `${p.name || ""} ${p.shortName || ""} ${p.headline || ""} ${p.type || ""}`;
+  const cfp = (data.rankings || []).filter(p => p.ranks && p.ranks.length && /cfp|playoff/i.test(text(p)));
+  const isSeeds = p => /seed/i.test(text(p));
+  return {
+    rankings: cfp.filter(p => !isSeeds(p)).sort((a, b) => b.ranks.length - a.ranks.length)[0] || null,
+    seeds: cfp.find(p => isSeeds(p) && p.ranks.length >= 12) || null
+  };
+}
+
+// The Top 25 when ESPN has it, else the seedings.
+async function loadCfpPoll() {
+  const { rankings, seeds } = await loadCfpPolls();
+  return rankings || seeds;
 }
 
 // Each FBS conference's current leader by conference record, from ESPN:
@@ -435,13 +448,25 @@ async function loadConferenceLeaders() {
 
 // { seeds: [12 teams, seed order], out: [next two], usedLeaders }
 async function projectBracket() {
-  const poll = await loadCfpPoll();
+  const { rankings, seeds } = await loadCfpPolls();
+  const poll = rankings || seeds;
   if (!poll) return null;
-  const ranked = poll.ranks.slice().sort((a, b) => a.current - b.current).map(r => {
+  const teamsOf = p => p.ranks.slice().sort((a, b) => a.current - b.current).map(r => {
     const t = r.team || {};
     const name = t.location || t.nickname || t.shortDisplayName || t.name || t.displayName || "";
     return { id: String(t.id || ""), name, logo: teamLogoFrom(t), rank: r.current, record: r.recordSummary || "" };
   });
+  const ranked = teamsOf(poll);
+
+  // Selection Day on: the committee's own seeds, in order. Each team shows
+  // its seed; the rest of the Top 25 shows under the bracket.
+  if (seeds) {
+    // Each team keeps its place in the Top 25 (the seed shows on its own).
+    const field = teamsOf(seeds).slice(0, 12).map(t => (rankings && ranked.find(r => r.id === t.id)) || { ...t, rank: null });
+    const inField = new Set(field.map(t => t.id));
+    const rest = rankings ? ranked.filter(t => !inField.has(t.id)) : [];
+    return { seeds: field, out: rest.slice(0, 2), autos: [], ranked: [...field, ...rest], usedLeaders: true, official: true, title: seeds.headline || seeds.name || "" };
+  }
 
   let leaders = [];
   try { leaders = await loadConferenceLeaders(); } catch (e) { console.error("Standings error:", e); }
@@ -517,6 +542,19 @@ function cfpUpdateLine(poll) {
   return `${lastText ? `Updated ${lastText}. ` : ""}Next update: ${next}.`;
 }
 
+// The update line for the Playoffs and Bracket tabs. Once ESPN has the
+// seedings, the rankings are final whatever date they carry.
+async function cfpLine() {
+  try {
+    const { rankings, seeds } = await loadCfpPolls();
+    if (seeds) {
+      const posted = new Date(seeds.date || seeds.lastUpdated || selectionDay());
+      return `Final rankings, released ${posted.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}. The Playoff field is set.`;
+    }
+    return cfpUpdateLine(rankings);
+  } catch (_) { return cfpUpdateLine(null); }
+}
+
 // The Playoffs tab: the committee's Top 25 as team-colored tiles, like the
 // TV graphic, until the Playoff starts; then the real bracket.
 async function renderCfpRankings(body) {
@@ -549,7 +587,7 @@ async function renderCfpRankings(body) {
   }).join("");
   body.innerHTML = `
     <div class="rankings-caption">${escapeHtml(poll.headline || poll.name || "College Football Playoff Rankings")}</div>
-    <div class="cfp-selection">${escapeHtml(cfpUpdateLine(poll))}</div>
+    <div class="cfp-selection">${escapeHtml(await cfpLine())}</div>
     <div class="cfp-grid">${tiles}</div>`;
 }
 
@@ -571,7 +609,7 @@ async function renderProjectedBracket(body) {
 
   const seedTeam = n => bracket.seeds[n - 1];
   const slot = (team, seed) => team
-    ? `<div class="bk-team ${isSecTeam(team.name) ? "sec" : ""}" title="${escapeHtml(team.name)} · #${team.rank} in the rankings${team.record ? ` · ${team.record}` : ""}">
+    ? `<div class="bk-team ${isSecTeam(team.name) ? "sec" : ""}" title="${escapeHtml(team.name)}${team.rank ? ` · #${team.rank} in the rankings` : ""}${team.record ? ` · ${team.record}` : ""}">
         <span class="bk-seed">${seed}</span>
         ${team.logo ? `<img src="${team.logo}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="bk-logo-gap"></span>`}
         <span class="bk-name">${shortenPickDisplay(team.name)}</span>
@@ -601,8 +639,8 @@ async function renderProjectedBracket(body) {
     .map(t => `<div class="bk-game">${slot(t, t.rank)}</div>`).join("");
 
   body.innerHTML = `
-    <div class="rankings-caption">If the playoffs were today, this is probably what the bracket would be.</div>
-    <div class="cfp-selection">${escapeHtml(cfpUpdateLine(await loadCfpPoll().catch(() => null)))}</div>
+    <div class="rankings-caption">${bracket.official ? "The official Playoff bracket, as seeded on Selection Day." : "If the playoffs were today, this is probably what the bracket would be."}</div>
+    <div class="cfp-selection">${escapeHtml(await cfpLine())}</div>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>
