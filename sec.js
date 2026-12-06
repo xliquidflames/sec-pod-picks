@@ -186,6 +186,12 @@ addSecAliases({
   tennessee: ["Tenn"]
 });
 
+// A bowl or playoff slot ESPN hasn't filled yet: no picks until it is.
+function isTbdTeam(teamName) {
+  return !teamName || /^tbd$/i.test(String(teamName).trim());
+}
+const hasTbdGame = games => games.some(g => isTbdTeam(g.teamA) || isTbdTeam(g.teamB));
+
 function isSecTeam(teamName) {
   return !!teamName && secNormalizedNames.has(normalizeTeam(teamName));
 }

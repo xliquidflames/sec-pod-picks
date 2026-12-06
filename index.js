@@ -1012,6 +1012,9 @@ async function renderActiveWeek() {
   }
 
   const games = weekSchedules[activeWeek] || [];
+  // No picks while any matchup is still TBD (bowls and playoffs).
+  const cta = document.getElementById("ctaBtn");
+  if (cta && hasTbdGame(games)) cta.style.display = "none";
   const rows = allWeekRows.filter(r => r.week_number === activeWeek);
   const hostRows = rows.filter(r => r.is_host === true);
   const cousinRows = rows.filter(r => r.is_host === false);

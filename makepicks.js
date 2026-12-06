@@ -111,8 +111,13 @@ async function initForm() {
 
 function renderForm() {
   const container = document.getElementById("gamesList");
-  if (currentSchedule.length === 0) {
-    container.innerHTML = `<div style="text-align:center; color: var(--danger); padding: 1.5rem 0;">No scheduled games found for ${weekName(targetWeek)} yet.</div>`;
+  const tbd = hasTbdGame(currentSchedule);
+  if (currentSchedule.length === 0 || tbd) {
+    container.innerHTML = `<div style="text-align:center; color: var(--danger); padding: 1.5rem 0;">${tbd
+      ? `The ${weekName(targetWeek)} matchups aren't set yet. Picks open once every team is known.`
+      : `No scheduled games found for ${weekName(targetWeek)} yet.`}</div>`;
+    const submit = document.getElementById("submitBtn");
+    if (submit) submit.style.display = "none";
     return;
   }
 

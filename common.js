@@ -2118,6 +2118,7 @@ async function submitBallot() {
 
   if (SEASON.past) return setStatus("var(--danger)", "That season is over.");
   if (!username) return setStatus("var(--danger)", "Please enter your handle or name.");
+  if (typeof hasTbdGame === "function" && hasTbdGame(currentSchedule)) return setStatus("var(--danger)", "Some matchups aren't set yet.");
 
   // Games already started can't be picked, so they aren't required.
   const pickableGames = currentSchedule.filter(g => !g.isFinal && !pastPickCutoff(g.kickoff));
