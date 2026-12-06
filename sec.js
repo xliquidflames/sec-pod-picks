@@ -228,16 +228,14 @@ function bracketInTime(at) {
 }
 const bracketOpen = () => { const lock = bracketLockAt(); return !!lock && Date.now() < lock.getTime(); };
 
-// The bracket that counts from a player's entries for the week: the last one
-// saved before the lock (hosts' brackets are saved by admins, any time).
+// The bracket is optional: the last entry saved before the lock decides.
+// If it has no bracket, they chose to pick the Playoff week by week.
 function bracketFromRows(rows) {
-  const sorted = [...rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const r = sorted[i];
-    const p = parseUserPicks(r.picks);
-    if (p.bracket && (r.is_host || bracketInTime(r.created_at))) return { bracket: p.bracket, tiebreak: p.tiebreak ?? null };
-  }
-  return null;
+  const inTime = [...rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .filter(r => r.is_host || bracketInTime(r.created_at));
+  const last = inTime[inTime.length - 1];
+  const p = last ? parseUserPicks(last.picks) : {};
+  return p.bracket ? { bracket: p.bracket, tiebreak: p.tiebreak ?? null } : null;
 }
 
 // Hooks for common.js: an entry's bracket survives merging and late picks.

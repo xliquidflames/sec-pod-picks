@@ -128,6 +128,12 @@ function renderForm() {
     container.innerHTML = "";
     return;
   }
+  if (bracket.mode === "weekly" && currentSchedule.length === 0) {
+    container.innerHTML = `<div class="bc-nothing">Nothing to pick yet. Check back once the matchups are set.</div>`;
+    const submit = document.getElementById("submitBtn");
+    if (submit) submit.style.display = "none";
+    return;
+  }
   if (currentSchedule.length === 0 || tbd) {
     container.innerHTML = `<div style="text-align:center; color: var(--danger); padding: 1.5rem 0;">${tbd
       ? `The ${weekName(targetWeek)} matchups aren't set yet. Picks open once every team is known.`
@@ -213,9 +219,11 @@ function toggleUserLock(matchupKey) {
 
 // ---- The CFP bracket (Bowls & CFP Round 1 week, and the rounds after) ----
 // mode "edit": filling it out, until the first Round 1 kickoff.
+// mode "weekly": they chose not to (Round 1 week), so the Playoff games are
+//   game cards like any week.
 // mode "view": it's locked in; its picks cover this week's Playoff games.
-// mode null: no bracket (they missed it), so Playoff games are picked weekly.
-const bracket = { mode: null, field: null, picks: {}, tiebreak: null };
+// mode null: no bracket (they skipped it), so Playoff games are picked weekly.
+const bracket = { mode: null, field: null, picks: {}, tiebreak: null, all: [], cfpIds: new Set(), waiting: 0 };
 
 async function setupBracket(account) {
   const cfpIds = new Set(cfpGames.map(g => g.eventId));
@@ -226,8 +234,15 @@ async function setupBracket(account) {
   if (!field) return;
   bracket.field = field;
   if (targetWeek === RW + 1 && bracketOpen()) {
-    bracket.mode = "edit";
+    // Their saved choice: a bracket, or week by week (saved without one).
+    bracket.mode = mine || !(data || []).length ? "edit" : "weekly";
     if (mine) { bracket.picks = bracketTidy({ ...mine.bracket }, field); bracket.tiebreak = mine.tiebreak; }
+    bracket.all = currentSchedule.slice();
+    bracket.cfpIds = cfpIds;
+    scheduleForMode();
+    document.getElementById("gamesList").insertAdjacentHTML("beforebegin", `<div id="bracketSection"></div>`);
+    drawBracket();
+    return;
   } else if (mine) {
     bracket.mode = "view";
     bracket.picks = { ...mine.bracket };
@@ -241,11 +256,55 @@ async function setupBracket(account) {
   drawBracket();
 }
 
+// The games to pick for the chosen mode: the bowls only (bracket), or the
+// bowls and the Round 1 games (week by week; any not set yet wait).
+function scheduleForMode() {
+  const isCfp = g => bracket.cfpIds.has(String(g.eventId));
+  const tbd = g => isTbdTeam(g.teamA) || isTbdTeam(g.teamB);
+  currentSchedule = bracket.mode === "edit" ? bracket.all.filter(g => !isCfp(g)) : bracket.all.filter(g => !(isCfp(g) && tbd(g)));
+  bracket.waiting = bracket.mode === "weekly" ? bracket.all.filter(g => isCfp(g) && tbd(g)).length : 0;
+  currentSchedule.forEach((g, i) => { g.id = i + 1; });
+}
+
+// Switching between the bracket and week by week, on Round 1 week.
+function switchBracketMode(mode) {
+  if (bracket.mode === mode) return;
+  bracket.mode = mode;
+  scheduleForMode();
+  // Picks and the Lock carry over for games still on the page.
+  const keys = new Set(currentSchedule.map(g => g.matchupKey));
+  Object.keys(userSelections).forEach(k => { if (!NON_PICK_KEYS.includes(k) && !keys.has(k)) delete userSelections[k]; });
+  if (currentLockMatchupKey && !keys.has(currentLockMatchupKey)) currentLockMatchupKey = null;
+  const submit = document.getElementById("submitBtn");
+  if (submit) submit.style.display = "";
+  drawBracket();
+  renderForm();
+  currentSchedule.forEach(g => { if (userSelections[g.matchupKey]) chooseTeam(g.matchupKey, userSelections[g.matchupKey]); });
+  refreshLockButtons(currentSchedule, currentLockMatchupKey, "Lock Of\nThe Week");
+  if (typeof updateLockNoteFor === "function") updateLockNoteFor();
+  setStatus("", "");
+}
+
 function drawBracket() {
   const box = document.getElementById("bracketSection");
   if (!box) return;
   const bowls = currentSchedule.length;
-  const bowlHead = bowls ? `<h2 class="section-title bc-bowls-head">Bowl Games</h2><p class="bc-note">Pick the winner of each bowl game with an SEC team.${isLockWeek(targetWeek) ? " Lock of the Week is optional." : ""}</p>` : "";
+  const bowlHead = bowls ? `<h2 class="section-title bc-bowls-head">${bracket.mode === "weekly" ? "This Week's Games" : "Bowl Games"}</h2><p class="bc-note">${bracket.mode === "weekly" ? "The bowl games with an SEC team and the Playoff's Round 1." : "Pick the winner of each bowl game with an SEC team."}${isLockWeek(targetWeek) ? " Lock of the Week is optional." : ""}</p>` : "";
+  const choice = bracket.all.length ? `
+    <div class="bc-choice">
+      <button type="button" class="btn-ctrl${bracket.mode === "edit" ? " active" : ""}" onclick="switchBracketMode('edit')">&#127942; Fill out a bracket</button>
+      <button type="button" class="btn-ctrl${bracket.mode === "weekly" ? " active" : ""}" onclick="switchBracketMode('weekly')">&#128197; Pick week by week</button>
+    </div>` : "";
+  if (bracket.mode === "weekly") {
+    box.innerHTML = `
+      <div class="bc-section">
+        ${choice}
+        <h2 class="section-title">&#128197; Picking the Playoff week by week</h2>
+        <p class="bc-note">You'll pick each round's Playoff games as they're set, like any other week. They count toward your season, but you won't be in the Bracket Challenge. You can switch to a bracket until ${bracketLockAt().toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.</p>
+        ${bracket.waiting ? `<p class="bc-note"><strong>${bracket.waiting} Round 1 game${bracket.waiting === 1 ? "" : "s"}</strong> will show up here once ESPN sets the matchup${bracket.waiting === 1 ? "" : "s"}. Check back to pick ${bracket.waiting === 1 ? "it" : "them"}.</p>` : ""}
+      </div>${bowlHead}`;
+    return;
+  }
   if (bracket.mode === "view") {
     const weekGames = cfpGames.filter(g => g.week === targetWeek);
     const lines = weekGames.map(g => {
@@ -267,6 +326,7 @@ function drawBracket() {
   const lock = bracketLockAt();
   box.innerHTML = `
     <div class="bc-section">
+      ${choice}
       <h2 class="section-title">&#127942; Fill Out Your CFP Bracket</h2>
       <p class="bc-note">Tap the logo of the team you think wins each game, and it moves on to the next round. Your bracket is your pick for every Playoff game, and it's scored for the Bracket Challenge too. It locks ${lock.toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}. <strong>${count} of 11</strong> picked.</p>
       ${bracketGridHtml(bracket.picks, bracket.field, { editable: true, pickFn: "pickBracket" })}
@@ -289,6 +349,8 @@ function pickBracket(slot, id) {
 // with the picks.
 const bracketBeingFilled = () => bracket.mode === "edit";
 function beforeSubmitPicks() {
+  // Week by week: saved without a bracket, which also drops any earlier one.
+  if (bracket.mode === "weekly") { delete userSelections.bracket; delete userSelections.tiebreak; return true; }
   if (bracket.mode !== "edit") return true;
   if (!bracketOpen()) { setStatus("var(--danger)", "Brackets are locked. Refresh the page."); return false; }
   const left = 11 - bracketCount(bracket.picks);

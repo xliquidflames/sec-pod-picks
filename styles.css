@@ -5612,3 +5612,6 @@ button.tourney-banner {
 .pop-card-modal > .card { margin: 0; box-shadow: none; }
 .pop-card-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; }
 body.pop-open { overflow: hidden; }
+.bc-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; }
+.bc-choice .btn-ctrl { padding: 0.65rem 0.4rem; font-size: 0.9rem; }
+.bc-choice .btn-ctrl.active { background: var(--accent-gold); color: var(--bg-main); }
