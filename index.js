@@ -550,8 +550,9 @@ function renderGameRows(body, games, hosts, cousinRows, consensus, guests, close
     }).join("");
     const majority = computeMajorityPick(cousinRows, g);
     const cousinCls = majority ? getPickClass(majority.team, g, activeWeek) : "pick-pending";
-    const cousins = !majority ? `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span></div>`
-      : `<div class="gr-cell">${pickBubble(g, majority.team, cousinCls)}${GUEST_SEASON ? "" : `<span class="gr-guess ${cousinCls}">${majority.percentage}%</span>`}</div>`;
+    // Every cell keeps its line under the tile, even empty, so tiles line up.
+    const cousins = !majority ? `<div class="gr-cell"><span class="gr-pick pick-none">&ndash;</span><span class="gr-guess"></span></div>`
+      : `<div class="gr-cell">${pickBubble(g, majority.team, cousinCls)}<span class="gr-guess ${cousinCls}">${GUEST_SEASON ? "" : `${majority.percentage}%`}</span></div>`;
     // Under the row, one line: the quarter while it's on, then kickoff and
     // channel, the line, the forecast and the city, whatever the game's state.
     const live = liveMap[g.matchupKey] || liveMap[g.id];
