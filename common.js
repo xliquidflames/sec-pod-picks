@@ -2095,6 +2095,9 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
   // A week of a few games (the SEC Championship, the Playoff): each player's
   // picks show as logos on their collapsed row.
   const fewGames = games.length > 0 && games.length <= 4 && games.every(g => g.teamLogos);
+  // Games with logos (SEC football and hoops): each player's picks as a grid
+  // of matchups, a check or an X on the team they picked.
+  const logoGrid = games.length > 0 && games.every(g => /data-team=/.test(g.matchupLabel || ""));
 
   cousinRows.forEach(c => {
     const item = document.createElement("div");
@@ -2122,7 +2125,7 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
         ${cardBadgesHtml(c.user_name, path ? `<span class="path-chip ${path.isLeader ? 'leader' : ''}">${path.chip}</span>` : '')}
         ${typeof bracketCardLine === "function" ? bracketCardLine(c.user_name) : ""}
         ${isMe(c.user_name) ? '' : yourSeasonHtml(path, seasons[c.user_name], c.user_name)}
-        ${games.map(g => {
+        ${logoGrid ? pickGridHtml(c.user_name, picks, games, isLockActiveThisWeek, swingKeys, takeGame) : games.map(g => {
           const uPick = getMatchedUserPick(picks, g) || "No Pick";
           const isCousinLock = isLockActiveThisWeek && isLockMatch(picks, g);
           return `
@@ -2145,6 +2148,29 @@ function renderCousinList(games, cousinRows, isLockActiveThisWeek) {
   renderLockTakes(games, takesOn ? cousinRows : []);
   renderYourSeason(paths, seasons);
   pinMyCard();
+}
+
+// A player's picks as matchups, two across (more on wider screens): a
+// check or an X on the team they picked once it's final, a gold ring before
+// that. Their Lock and swing games are tagged; a pick of a team not in the
+// game (a Playoff bracket team already out) is noted under it.
+function pickGridHtml(name, picks, games, lockOn, swingKeys, takeGame) {
+  const tiles = games.map(g => {
+    const pick = getMatchedUserPick(picks, g);
+    const cls = pick ? getPickClass(pick, g, activeWeek) : "";
+    const state = cls === "pick-correct" ? "ok" : cls === "pick-incorrect" ? "no" : "pend";
+    const key = pick ? `data-team="${escapeHtml(normalizeTeam(pick))}"` : "";
+    let label = g.matchupLabel;
+    const inGame = key && label.includes(key);
+    if (inGame) label = label.replace(key, `${key} data-pick="${state}"`);
+    const lock = lockOn && isLockMatch(picks, g);
+    const tags = [lock ? `<span class="pg-tag lock">LOCK</span>` : "", swingKeys.has(g.matchupKey) ? `<span class="pg-tag">SWING</span>` : ""].join("");
+    const note = !pick ? `<span class="pg-note">No pick</span>`
+      : !inGame ? `<span class="pg-note ${state}">Picked ${escapeHtml(shortenPickDisplay(pick))}${state === "no" ? " &#10007;" : ""}</span>` : "";
+    return `<div class="pg-game${lock ? " lock" : ""}">${tags ? `<span class="pg-tags">${tags}</span>` : ""}${label}${note}</div>`;
+  }).join("");
+  const take = takeGame ? lockTakeHtml(name, takeGame, getMatchedUserPick(picks, takeGame) || "No Pick") : "";
+  return `<div class="pg-grid">${tiles}</div>${take}`;
 }
 
 // The picked team's logo gets a gold glow; the other stays as it is.

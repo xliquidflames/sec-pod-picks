@@ -5615,3 +5615,23 @@ body.pop-open { overflow: hidden; }
 .bc-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; }
 .bc-choice .btn-ctrl { padding: 0.65rem 0.4rem; font-size: 0.9rem; }
 .bc-choice .btn-ctrl.active { background: var(--accent-gold); color: var(--bg-main); }
+
+/* A player's picks as a grid of matchups (common.js pickGridHtml). */
+.pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
+@media (min-width: 560px) { .pg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pg-game { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.7rem 0.3rem 0.5rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); }
+.pg-game.lock { border-color: var(--accent-gold); }
+.pg-game .matchup-logo-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.pg-game .matchup-team-logo { width: 40px; height: 40px; }
+.pg-game .matchup-logo-wrap[data-pick="pend"] .matchup-team-logo { border-radius: 50%; box-shadow: 0 0 0 2px var(--accent-gold); }
+.pg-game .matchup-logo-wrap[data-pick="ok"]::after, .pg-game .matchup-logo-wrap[data-pick="no"]::after {
+  position: absolute; top: -5px; right: -6px; display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border: 2px solid var(--bg-card-alt); border-radius: 50%; color: #fff; font-size: 0.7rem; font-weight: 900; line-height: 1;
+}
+.pg-game .matchup-logo-wrap[data-pick="ok"]::after { content: "\2713"; background: #16a34a; }
+.pg-game .matchup-logo-wrap[data-pick="no"]::after { content: "\2717"; background: #dc2626; }
+.pg-tags { position: absolute; top: -8px; left: 6px; display: flex; gap: 0.25rem; }
+.pg-tag { padding: 0 0.3rem; border: 1px solid var(--accent-gold); border-radius: 4px; background: var(--bg-card); color: var(--accent-gold); font-size: 0.58rem; font-weight: 900; letter-spacing: 0.5px; line-height: 1.4; }
+.pg-tag.lock { background: var(--accent-gold); color: var(--bg-main); }
+.pg-note { color: var(--text-muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
+.pg-note.no { color: #f87171; }
