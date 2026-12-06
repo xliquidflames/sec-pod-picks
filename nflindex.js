@@ -50,6 +50,8 @@ async function fetchEspnSchedule(week) {
           teamB: homeName,
           logoA: nflTeamLogo(away.team),
           logoB: nflTeamLogo(home.team),
+          // The two logos for the picks cards' grid (common.js pickGridHtml).
+          matchupLabel: nflMatchupLabel(away.team, awayName, home.team, homeName),
           teamIdA: String(away.team.id || ""),
           teamIdB: String(home.team.id || ""),
           eventId: ev.id !== undefined && ev.id !== null ? String(ev.id) : "",
@@ -178,6 +180,16 @@ function renderNflYourSeason() {
 }
 
 // A team's logo that opens its schedule when tapped (nfl-details.js).
+function nflMatchupLabel(away, awayName, home, homeName) {
+  const cell = (t, name) => {
+    const logo = teamLogoFrom(t);
+    return `<span class="matchup-logo-wrap" data-team="${escapeHtml(normalizeTeam(name))}">${logo
+      ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" class="matchup-team-logo" data-fixed-size>`
+      : `<span class="pg-note">${escapeHtml(name)}</span>`}</span>`;
+  };
+  return `<span class="matchup-logo-row">${cell(away, awayName)}<span class="matchup-at-symbol">@</span>${cell(home, homeName)}</span>`;
+}
+
 function nflTeamLogo(team) {
   const img = nflLogoHtml(team);
   if (!img || !team || !team.id) return img;
@@ -452,20 +464,7 @@ async function renderActiveWeek() {
       </div>
       <div class="cousin-picks-body">
         ${cardBadgesHtml(c.user_name)}
-        ${games.map(g => {
-          const uPick = getMatchedUserPick(picks, g) || "No Pick";
-          const isCousinLock = isLockMatch(picks, g);
-          return `
-            <div class="pick-line ${isCousinLock ? 'host-lock-cell' : ''}">
-              <span class="nfl-matchup" style="color: var(--text-muted);">${g.logoA}${g.teamA} <span class="nfl-vs">@</span> ${g.logoB}${g.teamB}</span>
-              <span class="${getPickClass(uPick, g, activeWeek)}">
-                ${isCousinLock ? '<span class="lock-badge">LOCK</span>' : ''}
-                ${uPick}
-              </span>
-            </div>
-            ${isCousinLock ? lockTakeHtml(c.user_name, g, uPick) : ''}
-          `;
-        }).join("")}
+        ${pickGridHtml(c.user_name, picks, games, true, new Set(), games.find(g => isLockMatch(picks, g)) || null)}
       </div>
     `;
     listContainer.appendChild(item);
