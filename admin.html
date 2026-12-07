@@ -1739,7 +1739,9 @@
     }
 
     async function runReadonlyQuery() {
-      const query = document.getElementById("sqlQueryInput").value.trim();
+      // The database runs it inside a larger query, so a closing semicolon
+      // (habit from the SQL Editor) would break it.
+      const query = document.getElementById("sqlQueryInput").value.trim().replace(/;+\s*$/, "").trim();
       const resultsEl = document.getElementById("sqlQueryResults");
       if (!query) return;
 
@@ -1754,19 +1756,19 @@
         }
 
         const columns = Object.keys(data[0]);
-        let html = `<table class="report-table"><thead><tr>${columns.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+        let html = `<table class="report-table"><thead><tr>${columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead><tbody>`;
         data.forEach(row => {
           html += "<tr>";
           columns.forEach(c => {
             const val = row[c];
-            html += `<td>${val === null || val === undefined ? '<span class="muted-cell">null</span>' : String(val)}</td>`;
+            html += `<td>${val === null || val === undefined ? '<span class="muted-cell">null</span>' : escapeHtml(typeof val === "object" ? JSON.stringify(val) : String(val))}</td>`;
           });
           html += "</tr>";
         });
         html += "</tbody></table>";
         resultsEl.innerHTML = html;
       } catch (err) {
-        resultsEl.innerHTML = `<div class="empty-note" style="color: var(--danger);">Error: ${err.message}</div>`;
+        resultsEl.innerHTML = `<div class="empty-note" style="color: var(--danger);">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
   </script>
