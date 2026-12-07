@@ -5679,3 +5679,9 @@ body.pop-open { overflow: hidden; }
 .player-msg-meta { color: var(--text-muted); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.35rem; }
 .player-msg-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .player-msg-ok { display: block; width: 100%; margin-top: 1.1rem; }
+
+/* Phones: a little more room for the week names in the week picker. */
+@media (max-width: 480px) {
+  .week-selector-bar .week-dropdown { padding-left: 0.4rem; padding-right: 0.4rem; }
+  .week-selector-bar .btn-step { padding-left: 0.6rem; padding-right: 0.6rem; }
+}

@@ -21,8 +21,53 @@ addSecAliases({
 
 // A season card and a grid column for each host in config.js, then the
 // players' consensus.
+// The week picker keeps counting weeks after the regular season, so the
+// postseason reads "Week 14: SEC Championship" and on. The open list shows
+// the full names; the closed box shows the longest version that fits,
+// then shrinks its text if even the shortest doesn't.
+const WEEK_PICKER_NAMES = {
+  [RW]: ["SEC Championship", "SEC Champ", "SECCG"],
+  [RW + 1]: ["CFP Round 1 & Bowls", "CFP R1 & Bowls", "R1 & Bowls"],
+  [RW + 2]: ["CFP Quarterfinals & Bowls", "CFP QF & Bowls", "QF & Bowls"],
+  [RW + 3]: ["CFP Semifinals", "CFP Semis", "Semis"],
+  [RW + 4]: ["CFP National Championship", "CFP Title", "Title"]
+};
+const weekPickerLabels = w => {
+  const names = WEEK_PICKER_NAMES[w];
+  if (!names) return [`Week ${w}`];
+  return [`Week ${w}: ${names[0]}`, ...names.map(n => `Wk ${w}: ${n}`)];
+};
+
 document.getElementById("mainWeekSelect").innerHTML =
-  WEEK_NUMS.map(w => `<option value="${w}">${weekName(w)}</option>`).join("");
+  WEEK_NUMS.map(w => `<option value="${w}">${weekPickerLabels(w)[0]}</option>`).join("");
+
+let weekPickerCanvas;
+function fitWeekPicker() {
+  const select = document.getElementById("mainWeekSelect");
+  if (!select || !select.clientWidth) return;
+  select.style.fontSize = "";
+  [...select.options].forEach(o => { o.textContent = weekPickerLabels(+o.value)[0]; });
+  const option = select.options[select.selectedIndex];
+  if (!option) return;
+  const css = getComputedStyle(select);
+  // Room for text: the box less its padding and the dropdown arrow.
+  const room = select.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 18;
+  const ctx = (weekPickerCanvas ||= document.createElement("canvas")).getContext("2d");
+  const measure = (text, size) => { ctx.font = `${css.fontWeight} ${size}px ${css.fontFamily}`; return ctx.measureText(text).width; };
+  const size = parseFloat(css.fontSize);
+  const labels = weekPickerLabels(+option.value);
+  const label = labels.find(l => measure(l, size) <= room) || labels[labels.length - 1];
+  option.textContent = label;
+  const width = measure(label, size);
+  if (width > room) select.style.fontSize = `${Math.max(11, Math.floor(size * room / width * 10) / 10)}px`;
+}
+window.addEventListener("resize", fitWeekPicker);
+if (document.fonts) document.fonts.ready.then(fitWeekPicker);
+// While the list is open, every week shows its full name.
+document.getElementById("mainWeekSelect").addEventListener("focus", e => {
+  [...e.target.options].forEach(o => { o.textContent = weekPickerLabels(+o.value)[0]; });
+});
+document.getElementById("mainWeekSelect").addEventListener("blur", fitWeekPicker);
 
 (function buildHostColumns() {
   const card = (label, id, key) => `
@@ -458,7 +503,7 @@ async function switchWeek(weekNum) {
   activeWeek = weekNum;
 
   const dropdown = document.getElementById("mainWeekSelect");
-  if (dropdown) dropdown.value = weekNum;
+  if (dropdown) { dropdown.value = weekNum; fitWeekPicker(); }
 
   document.getElementById("weekHostTitle").textContent = `${weekName(weekNum)} Info Hub`;
   // The SEC Championship: one game, so no rankings or byes, just the game.
