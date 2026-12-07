@@ -144,7 +144,7 @@ async function playoffStarted() {
 // seed, then a team id for each game) and picks.tiebreak (the title game's
 // total points). It locks at the first Round 1 kickoff. Each later round's
 // Playoff games then count as that week's picks (applyBracketPicks), and
-// bracket.html scores the whole bracket for the Bracket Challenge.
+// the leaderboard's Bracket Challenge tab (bracket.js) scores the whole bracket.
 //
 // The 12-team bracket: Round 1 is 5-12, 8-9, 6-11 and 7-10; the top four
 // wait in the quarterfinals; the semis pair the 4/5/12 and 1/8/9 sides, and
@@ -404,7 +404,7 @@ function bracketCardLine(name, isHost) {
   const { results } = bracketResults(bracketField);
   const s = bracketScore(b.bracket, results, bracketField);
   const champ = bracketTeam(bracketField, b.bracket.f);
-  return `<a class="bc-card-line" href="bracket.html?name=${encodeURIComponent(name)}" onclick="event.stopPropagation()">
+  return `<a class="bc-card-line" href="#picksTabs" onclick="event.stopPropagation(); event.preventDefault(); openBracketChallenge(this.dataset.name)" data-name="${escapeHtml(name)}">
     &#127942; CFP Bracket${champ ? ` · Champion <img src="${bracketLogo(champ.id)}" alt="" data-fixed-size> ${escapeHtml(champ.name)}` : ""} · ${s.points} pt${s.points === 1 ? "" : "s"} &rarr;</a>`;
 }
 
@@ -932,7 +932,7 @@ async function renderProjectedBracket(body) {
 
   body.innerHTML = `
     <div class="rankings-caption">${bracket.official ? "The official Playoff bracket, as seeded on Selection Day." : "If the playoffs were today, this is probably what the bracket would be."}</div>
-    ${bracket.official ? `<a class="btn-ctrl bk-challenge" href="bracket.html">&#127942; CFP Bracket Challenge &rarr;</a>` : ""}
+    ${bracket.official && typeof openBracketChallenge === "function" ? `<button type="button" class="btn-ctrl bk-challenge" onclick="openBracketChallenge()">&#127942; CFP Bracket Challenge &rarr;</button>` : ""}
     <div class="cfp-selection">${escapeHtml(await cfpLine())}</div>
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
@@ -1006,7 +1006,7 @@ async function renderActualBracket(body) {
 
   body.innerHTML = `
     <div class="rankings-caption">The ${SEASON.football} College Football Playoff, with each game's score</div>
-    <a class="btn-ctrl bk-challenge" href="bracket.html">&#127942; CFP Bracket Challenge standings &rarr;</a>
+    ${typeof openBracketChallenge === "function" ? `<button type="button" class="btn-ctrl bk-challenge" onclick="openBracketChallenge()">&#127942; CFP Bracket Challenge standings &rarr;</button>` : ""}
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>

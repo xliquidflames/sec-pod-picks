@@ -151,36 +151,37 @@
           <h2 class="section-title" id="weekCousinsTitle">The Cousins' Week 1 Picks</h2>
           <span class="entry-pill" id="entryPill">0 Entries</span>
         </div>
+        <!-- Playoff weeks: this week's picks or the CFP Bracket Challenge, as
+             tabs in place of the heading (index.js showPicksTab). -->
+        <div class="picks-tabs" id="picksTabs" role="tablist" hidden>
+          <button type="button" class="picks-tab active" role="tab" data-tab="picks" onclick="showPicksTab('picks')"><span id="picksTabLabel">Week 15 Picks</span></button>
+          <button type="button" class="picks-tab" role="tab" data-tab="bracket" onclick="showPicksTab('bracket')">&#127942; Bracket Challenge</button>
+        </div>
+        <div id="picksTabPanel">
 
         <!-- This week's cards, filled by renderWeekCards. -->
         <div id="weekFanStats" class="fan-stats"></div>
 
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <div style="display: flex; gap: 0.4rem;" id="cousinViewControls">
-            <button type="button" class="btn-ctrl" onclick="toggleAllCards(true)">Expand All</button>
-            <button type="button" class="btn-ctrl" onclick="toggleAllCards(false)">Collapse All</button>
-            <button type="button" class="btn-ctrl" onclick="togglePicksView()">Per Team</button>
-          </div>
-          <div style="display: none; gap: 0.4rem;" id="teamViewControls">
-            <button type="button" class="btn-ctrl" onclick="toggleAllPerTeamCards(true)">Expand All</button>
-            <button type="button" class="btn-ctrl" onclick="toggleAllPerTeamCards(false)">Collapse All</button>
-            <button type="button" class="btn-ctrl" onclick="togglePicksView()" data-site-text="Per {one}">Per Cousin</button>
-          </div>
-          <a href="#pageBottom" class="btn-ctrl">&darr; To Bottom</a>
-        </div>
-
-        <div id="cousinSearchWrapper" style="margin-bottom: 0.75rem;">
-          <div class="search-row">
-            <input type="text" id="cousinSearchInput" class="cousin-search-input" placeholder="Find a name" oninput="filterCousinCards()" />
-          </div>
-        </div>
 
         <div id="cousinsList">
           <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 1.5rem 0;">Loading community picks...</div>
         </div>
 
         <div id="perTeamList" style="display: none;"></div>
+        </div>
+        <!-- The Bracket Challenge standings, filled by bracket.js. -->
+        <div id="bracketTabPanel" hidden>
+          <p class="bc-note" id="bcSub"></p>
+          <div id="bcLeaderboard"></div>
+          <div id="bcBracketCard"></div>
+          <details class="bc-rules">
+            <summary>How it works</summary>
+            <p>Fill out your bracket on the Bowls &amp; CFP Round 1 picks page: tap the winner of all 11 Playoff games, from Round 1 through the National Championship, before the first game kicks off. Your bracket is your pick for every Playoff game, week by week, so those count toward your season record too.</p>
+            <p>It's optional. On that picks page you can choose <strong>Pick week by week</strong> instead and pick each round's Playoff games as they're set. Those count toward your season, but only brackets are in the Bracket Challenge.</p>
+            <p>Each round is worth more: <strong>1</strong> point for each Round 1 game, <strong>2</strong> for each quarterfinal, <strong>4</strong> for each semifinal and <strong>8</strong> for the title game, 28 in all. If two brackets tie, the closer guess at the title game's total points wins.</p>
+            <p><strong>Trophies:</strong> &#127942; Bracket Champion for the most points, &#127919; Called It for picking the national champion, and &#128142; Perfect Bracket for all 11.</p>
+          </details>
+        </div>
       </div>
     </div>
 
@@ -220,7 +221,7 @@
 
   </div>
 
-  <script>siteScript("index.js");</script>
+  <script>siteScript("index.js"); siteScript("bracket.js");</script>
 </body>
 </html>
 

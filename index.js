@@ -953,9 +953,9 @@ function renderFanStats(boxId, rows, season) {
 function renderWeekCards(games, cousinRows) {
   const box = document.getElementById("weekFanStats");
   if (!box) return;
-  // Playoff weeks: the Bracket Challenge in place of the three cards.
+  // Playoff weeks: none of the three cards (the tabs above say enough).
   if (activeWeek > RW && !SEASON.past) {
-    box.innerHTML = `<a class="bc-big-btn" href="bracket.html">&#127942; CFP Bracket Challenge &#127942;<small>Click/tap here for ${possessive(SITE.players.many).toLowerCase()} bracket standings</small></a>`;
+    box.innerHTML = "";
     return;
   }
   const card = (label, stat, desc) => `<div class="pulse-card">
@@ -1041,6 +1041,7 @@ async function renderActiveWeek() {
   renderCousinList(games, cousinRows, isLockActiveThisWeek);
   renderPerTeamView(games, cousinRows);
   renderWeekCards(games, cousinRows);
+  setupPicksTabs(cousinRows.length);
   renderFanStats("seasonFanStats", allWeekRows.filter(r => !r.is_host), true);
   setText("fanShowdownTitle", `${seasonYear()} Fanbase Showdown`);
   // Guests from before the site had no favorite teams to compare, and one
@@ -1051,6 +1052,40 @@ async function renderActiveWeek() {
   }
   renderMyTeam();
   computeSeasonTotals();
+}
+
+// Playoff weeks: two tabs, this week's picks and the CFP Bracket Challenge
+// (bracket.js), in place of the section's heading. Other weeks, the heading.
+let picksTab = "picks";
+function setupPicksTabs(entries) {
+  const tabs = document.getElementById("picksTabs");
+  const bar = document.getElementById("weekCousinsTitle").closest(".section-title-bar");
+  const on = activeWeek > RW && !SEASON.past;
+  tabs.hidden = !on;
+  bar.style.display = on ? "none" : "";
+  document.getElementById("picksTabLabel").innerHTML = `Week ${activeWeek} Picks <small>${entries}</small>`;
+  // index.html#bracket (from the picks page) opens the Bracket Challenge.
+  if (on && location.hash === "#bracket") { picksTab = "bracket"; history.replaceState(null, "", location.pathname + location.search); }
+  showPicksTab(on ? picksTab : "picks");
+}
+
+function showPicksTab(tab, name) {
+  picksTab = tab;
+  document.querySelectorAll("#picksTabs .picks-tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+    b.setAttribute("aria-selected", b.dataset.tab === tab);
+  });
+  document.getElementById("picksTabPanel").hidden = tab !== "picks";
+  document.getElementById("bracketTabPanel").hidden = tab !== "bracket";
+  if (tab === "bracket" && typeof showBracketChallenge === "function") showBracketChallenge(name);
+}
+
+// From a player's card or the Bracket tab: the Bracket Challenge, opened to
+// a name if one's given, scrolled into view.
+function openBracketChallenge(name) {
+  if (!(activeWeek > RW)) return;
+  showPicksTab("bracket", name);
+  document.getElementById("picksTabs").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function toggleTierExpand(gridId) {

@@ -5654,3 +5654,16 @@ body.pop-open { overflow: hidden; }
 .bc-entry-body:empty { display: none; }
 .bc-entry-body { padding: 0.7rem 0.15rem 0.5rem; }
 .bc-entry-body .bc-note { padding: 0 0.4rem; }
+
+/* Playoff weeks: the picks section's two tabs (index.js setupPicksTabs). */
+.picks-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); }
+.picks-tabs[hidden] { display: none; }
+.picks-tab { padding: 0.75rem 0.2rem; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: var(--text-muted); font: inherit; font-size: clamp(0.82rem, 4.2vw, 1.05rem); white-space: nowrap; font-weight: 900; cursor: pointer; }
+.picks-tab.active { border-bottom-color: var(--accent-gold); color: var(--accent-gold); }
+.picks-tab small { margin-left: 0.25rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--bg-card-alt); color: var(--text-muted); font-size: 0.72rem; }
+#bracketTabPanel .bc-signin { margin-bottom: 1rem; }
+#bcBracketCard:empty { display: none; }
+#bcBracketCard { margin-top: 1rem; }
+.bc-rules { margin-top: 1rem; }
+.bc-rules > summary { color: var(--accent-gold); font-weight: 800; cursor: pointer; }
+.bc-rules p { margin: 0.6rem 0 0; }

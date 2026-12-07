@@ -316,7 +316,7 @@ function drawBracket() {
     box.innerHTML = `
       <div class="bc-section">
         <h2 class="section-title">&#127942; Your CFP Bracket</h2>
-        <p class="bc-note">Locked in. Your bracket's picks are your picks for this week's Playoff games. <a href="bracket.html">See the Bracket Challenge &rarr;</a></p>
+        <p class="bc-note">Locked in. Your bracket's picks are your picks for this week's Playoff games. <a href="index.html#bracket">See the Bracket Challenge &rarr;</a></p>
         ${lines}
       </div>${bowlHead}`;
     return;
