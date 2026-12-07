@@ -411,7 +411,9 @@ function computeSeasonTotals() {
   records.forEach(el => el.classList.toggle("long", long));
 
   renderPodium(Object.values(cousinTotals), anyDecidedGames, { namesOpen: true, noun: SITE.players.many });
-  renderSeasonClosest();
+  // Closest Score of the Season: turned off for now (it cluttered the
+  // podium). Uncomment to bring it back.
+  // renderSeasonClosest();
 }
 
 // The season's closest predicted score by a host, with the same rules as
