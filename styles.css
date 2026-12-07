@@ -5656,11 +5656,15 @@ body.pop-open { overflow: hidden; }
 .bc-entry-body .bc-note { padding: 0 0.4rem; }
 
 /* Playoff weeks: the picks section's two tabs (index.js setupPicksTabs). */
-.picks-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); }
+.picks-tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 2px solid var(--accent-gold); }
 .picks-tabs[hidden] { display: none; }
-.picks-tab { padding: 0.75rem 0.2rem; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: var(--text-muted); font: inherit; font-size: clamp(0.82rem, 4.2vw, 1.05rem); white-space: nowrap; font-weight: 900; cursor: pointer; }
-.picks-tab.active { border-bottom-color: var(--accent-gold); color: var(--accent-gold); }
+/* The open tab is a folder tab: gold on top and both sides, open at the
+   bottom into a gold box around everything under it. */
+.picks-tab { padding: 0.75rem 0.2rem; border: 2px solid transparent; border-bottom: 0; border-radius: 12px 12px 0 0; margin-bottom: -2px; background: none; color: var(--text-muted); font: inherit; font-size: clamp(0.78rem, 3.8vw, 1.05rem); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.picks-tab.active { border-color: var(--accent-gold); background: var(--bg-card); color: var(--accent-gold); padding-bottom: calc(0.75rem + 2px); }
 .picks-tab small { margin-left: 0.25rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--bg-card-alt); color: var(--text-muted); font-size: 0.72rem; }
+.tabbed #picksTabPanel, .tabbed #bracketTabPanel { padding: 0.8rem 0.6rem; border: 2px solid var(--accent-gold); border-top: 0; border-radius: 0 0 12px 12px; }
+.tabbed #picksTabPanel > :last-child, .tabbed #cousinsList > .cousin-item:last-child { margin-bottom: 0; }
 #bracketTabPanel .bc-signin { margin-bottom: 1rem; }
 #bcBracketCard:empty { display: none; }
 #bcBracketCard { margin-top: 1rem; }

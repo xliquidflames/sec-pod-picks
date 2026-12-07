@@ -1062,6 +1062,7 @@ function setupPicksTabs(entries) {
   const bar = document.getElementById("weekCousinsTitle").closest(".section-title-bar");
   const on = activeWeek > RW && !SEASON.past;
   tabs.hidden = !on;
+  tabs.closest(".card").classList.toggle("tabbed", on);
   bar.style.display = on ? "none" : "";
   document.getElementById("picksTabLabel").innerHTML = `Week ${activeWeek} Picks <small>${entries}</small>`;
   // index.html#bracket (from the picks page) opens the Bracket Challenge.
