@@ -928,9 +928,21 @@ let weeklyChampions = {};   // lower-case name -> [week numbers]
 let championsByWeek = {};   // week -> [names]
 let championRecords = {};   // week -> "9-1", the winning record
 
+// No favorite picked for this section: the SEC logo (the NFL shield on NFL
+// pages). If the image ever fails to load, it just disappears.
+const DEFAULT_FAV_LOGO = {
+  cfb: { name: "SEC", logo: "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/8.png" },
+  hoops: { name: "SEC", logo: "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/8.png" },
+  nfl: { name: "NFL", logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png" }
+};
+
 function favoriteLogoHtml(favorites) {
-  const team = favorites && favorites[pageSport()];
-  if (!team || !team.logo) return "";
+  const picked = favorites && favorites[pageSport()];
+  if (!picked || !picked.logo) {
+    const d = DEFAULT_FAV_LOGO[pageSport()];
+    return `<img class="fav-logo fav-default" src="${d.logo}" alt="" title="No favorite team yet" onerror="this.remove()" />`;
+  }
+  const team = picked;
   return `<img class="fav-logo" src="${escapeHtml(team.logo)}" alt="${escapeHtml(team.name)}" title="${escapeHtml(team.name)}" />`;
 }
 
@@ -1649,7 +1661,7 @@ function renderCrownLeaders(after) {
   const most = Math.max(...winners.map(w => w.weeks.length));
   const leaders = winners.filter(w => w.weeks.length === most).sort((a, b) => a.name.localeCompare(b.name));
   // Smaller logos to match the smaller text.
-  const logo = name => podiumLogoHtml(name).replace('class="fav-logo"', 'class="fav-logo" style="width: 1.05rem; height: 1.05rem; vertical-align: -0.2rem;"');
+  const logo = name => podiumLogoHtml(name).replace('class="fav-logo', 'style="width: 1.05rem; height: 1.05rem; vertical-align: -0.2rem;" class="fav-logo');
   const names = leaders
     .map(w => `<span class="podium-name" title="${w.weeks.map(weekName).join(", ")} champion">${logo(w.name)}<strong>${escapeHtml(w.name)}</strong></span>`).join("");
   box.innerHTML = `
