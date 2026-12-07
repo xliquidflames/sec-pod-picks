@@ -35,7 +35,7 @@
     }
 
     body {
-      padding: 1.5rem 1rem 3rem;
+      padding: calc(1.5rem + 52px) 1rem 3rem;
       display: flex;
       justify-content: center;
     }
@@ -458,7 +458,27 @@
     .error-fixed { margin-top: 0.5rem; }
     .error-fixed summary { cursor: pointer; color: var(--text-muted); }
     .error-fixed-row { display: flex; flex-direction: column; padding: 0.4rem 0; border-top: 1px solid var(--border-color); font-size: 0.78rem; overflow-wrap: anywhere; }
+    /* --- Pinned links to the two sites --- */
+    .card { scroll-margin-top: 64px; }
+    .admin-topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: center; gap: 0.5rem;
+      padding: 0.55rem 1rem;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-color);
+      backdrop-filter: blur(6px);
+    }
+    .admin-topbar a {
+      flex: 1; max-width: 220px; text-align: center;
+      padding: 0.45rem 0.6rem; border-radius: 999px;
+      border: 1px solid var(--accent-gold); color: var(--accent-gold);
+      font-size: 0.82rem; font-weight: 800; text-decoration: none; white-space: nowrap;
+    }
+    .admin-topbar a:active { background: var(--accent-gold); color: #111; }
     /* --- Messages to players --- */
+    .msg-suggest { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+    .msg-suggest:empty { display: none; }
+    .msg-suggest .news-team.everyone { border-color: var(--accent-gold); color: var(--accent-gold); }
     .msg-item { padding: 0.65rem 0; border-top: 1px solid var(--border-color); font-size: 0.85rem; }
     .msg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
     .msg-to { font-weight: 800; }
@@ -472,6 +492,10 @@
 </style>
 </head>
 <body>
+  <nav class="admin-topbar" aria-label="Sites">
+    <a href="https://xliquidflames.github.io/secpodsite/">&larr; Main Site</a>
+    <a href="index.html">&larr; Pick'em</a>
+  </nav>
 
   <div class="container">
     <h1>Admin Panel</h1>
@@ -515,8 +539,8 @@
         <div class="section-title">&#128236; Message a Player</div>
         <div class="section-desc">Pops up the next time they open a pick'em page signed in, and stays until they tap "Got it". Pick Everyone for an announcement: every player sees it once.</div>
         <label class="news-label" for="msgTo">To</label>
-        <input type="text" id="msgTo" class="news-input" list="msgNames" autocomplete="off" placeholder="Start typing a name, or Everyone">
-        <datalist id="msgNames"></datalist>
+        <input type="text" id="msgTo" class="news-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing a name, or Everyone">
+        <div class="msg-suggest" id="msgSuggest"></div>
         <label class="news-label" for="msgBody">Message</label>
         <textarea id="msgBody" class="news-input" rows="3" maxlength="1000" placeholder="Hey, your Week 14 picks didn't save. Try again before kickoff."></textarea>
         <button type="button" class="btn-run-query" id="msgSendBtn" onclick="sendPlayerMessage()">Send</button>
@@ -1394,13 +1418,42 @@
     const MSG_EVERYONE = "Everyone";
     const msgWhen = t => new Date(t).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+    // Names to suggest in the To box: drawn as buttons under it as you type
+    // (phone browsers' own suggestion lists are unreliable).
+    let msgNames = [];
+    const msgSquash = n => String(n || "").toLowerCase().replace(/^@/, "").replace(/\s/g, "");
+
     async function loadMessageNames() {
-      const { data } = await supabaseClient.from("profiles").select("display_name, deactivated_at").order("display_name");
-      const names = (data || []).filter(p => !p.deactivated_at).map(p => p.display_name)
+      const { data, error } = await supabaseClient.from("profiles").select("display_name, deactivated_at");
+      if (error) { document.getElementById("msgSuggest").innerHTML = `<span class="msg-when">Couldn't load names: ${escapeHtml(error.message)}</span>`; return; }
+      msgNames = (data || []).filter(p => !p.deactivated_at).map(p => p.display_name)
         .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-      document.getElementById("msgNames").innerHTML = [MSG_EVERYONE, ...names]
-        .map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
+      drawMessageSuggestions();
     }
+
+    function drawMessageSuggestions() {
+      const box = document.getElementById("msgSuggest");
+      const typed = msgSquash(document.getElementById("msgTo").value);
+      if (!typed) { box.innerHTML = ""; return; }
+      const exact = [MSG_EVERYONE, ...msgNames].some(n => msgSquash(n) === typed);
+      if (exact) { box.innerHTML = ""; return; }
+      const starts = msgNames.filter(n => msgSquash(n).startsWith(typed));
+      const inside = msgNames.filter(n => !msgSquash(n).startsWith(typed) && msgSquash(n).includes(typed));
+      const list = [...starts, ...inside].slice(0, 12);
+      const everyone = msgSquash(MSG_EVERYONE).startsWith(typed);
+      box.innerHTML =
+        (everyone ? `<button type="button" class="news-team everyone" data-name="${MSG_EVERYONE}">${MSG_EVERYONE}</button>` : "") +
+        list.map(n => `<button type="button" class="news-team" data-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join("") ||
+        `<span class="msg-when">No player by that name.</span>`;
+    }
+
+    document.addEventListener("click", e => {
+      const b = e.target.closest("#msgSuggest button");
+      if (!b) return;
+      document.getElementById("msgTo").value = b.dataset.name;
+      document.getElementById("msgSuggest").innerHTML = "";
+      document.getElementById("msgBody").focus();
+    });
 
     async function sendPlayerMessage() {
       const toBox = document.getElementById("msgTo");
@@ -1438,6 +1491,7 @@
       loadPlayerMessages();
     }
     document.addEventListener("input", e => {
+      if (e.target.id === "msgTo") drawMessageSuggestions();
       if (e.target.id === "msgTo" || e.target.id === "msgBody") {
         const btn = document.getElementById("msgSendBtn");
         if (btn.dataset.sure) { btn.dataset.sure = ""; btn.textContent = "Send"; }
