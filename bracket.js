@@ -1,7 +1,7 @@
 // bracket.html's own code: the CFP Bracket Challenge standings. Brackets are
 // filled out on the Bowls & CFP Round 1 picks page and saved with that
-// week's picks (sec.js, "The CFP bracket"). Once they lock, everyone's shows
-// here, scored from ESPN's results. Loaded by siteScript() in load.js.
+// week's picks (sec.js, "The CFP bracket"). Everyone's shows
+// here, scored from ESPN's results (and before then, unscored). Loaded by siteScript() in load.js.
 
 const bc = { field: null, entries: [], results: {}, finalTotal: null, viewing: null, me: "" };
 
@@ -64,7 +64,7 @@ function bcRenderStandings() {
   box.innerHTML = `
     <div class="card">
       <h2 class="section-title">Standings</h2>
-      <p class="bc-note">${done ? `Final. The title game had ${bc.finalTotal} points.` : "Points so far / the most each bracket can still get. Tap a name to see their bracket."}</p>
+      <p class="bc-note">${done ? `Final. The title game had ${bc.finalTotal} points.` : bracketOpen() ? `${ranked.length} bracket${ranked.length === 1 ? "" : "s"} in. They can change until the lock. Tap a name to see their bracket.` : "Points so far / the most each bracket can still get. Tap a name to see their bracket."}</p>
       <div class="bc-head"><span></span><span>Name</span><span>Champ</span><span>Pts</span></div>
       ${rows}
     </div>`;
@@ -114,19 +114,8 @@ async function bcStart() {
   const lock = bracketLockAt();
   const when = lock ? lock.toLocaleString([], { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at the first Round 1 kickoff";
   const picksPage = `makepicks.html?week=${RW + 1}`;
-  if (bracketOpen()) {
-    // Before the lock: who's in, and the way to fill one out. Brackets
-    // show once they lock.
-    sub.textContent = `Fill out your bracket on the ${weekName(RW + 1)} picks page. Brackets lock ${when}.`;
-    const names = bc.entries.map(e => escapeHtml(e.name)).sort((a, b) => a.localeCompare(b));
-    card.innerHTML = `
-      <h2 class="section-title">${names.length} bracket${names.length === 1 ? "" : "s"} in</h2>
-      <p class="bc-note">${names.length ? names.join(", ") : "No one yet. Be the first."}</p>
-      <a class="btn-submit bc-signin" href="${picksPage}">Fill Out Your Bracket &rarr;</a>
-      <p class="bc-note">Everyone's brackets and the standings show here once they lock.</p>`;
-    return;
-  }
-  sub.textContent = `Brackets locked ${when}.`;
+  const open = bracketOpen();
+  sub.textContent = open ? `Fill out your bracket on the ${weekName(RW + 1)} picks page. Brackets lock ${when}.` : `Brackets locked ${when}.`;
   ({ results: bc.results, finalTotal: bc.finalTotal } = bracketResults(bc.field));
   const asked = new URLSearchParams(location.search).get("name");
   if (asked) {
@@ -135,6 +124,12 @@ async function bcStart() {
   }
   bcRenderStandings();
   bcRenderViewer();
+  // Until the lock: the way to fill one out (or change it), above the standings.
+  if (open) {
+    const mine = bc.entries.some(e => !e.host && e.name.toLowerCase() === bc.me);
+    document.getElementById("bcLeaderboard").insertAdjacentHTML("afterbegin",
+      `<a class="btn-submit bc-signin" href="${picksPage}">${mine ? "Change Your Bracket" : "Fill Out Your Bracket"} &rarr;</a>`);
+  }
 }
 
 bcStart();
