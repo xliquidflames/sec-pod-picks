@@ -35,7 +35,8 @@ const WEEK_PICKER_NAMES = {
 const weekPickerLabels = w => {
   const names = WEEK_PICKER_NAMES[w];
   if (!names) return [`Week ${w}`];
-  return [`Week ${w}: ${names[0]}`, ...names.map(n => `Wk ${w}: ${n}`)];
+  // Each name from longest to shortest, first with "Week", then with "Wk".
+  return names.flatMap(n => [`Week ${w}: ${n}`, `Wk ${w}: ${n}`]);
 };
 
 document.getElementById("mainWeekSelect").innerHTML =
