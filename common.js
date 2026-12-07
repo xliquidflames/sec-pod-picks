@@ -316,6 +316,18 @@ const MY_TEAM_FEEDS = {
 };
 const myTeamCache = {};
 
+// A team's schedule with its bowl or playoff games: ESPN's plain schedule
+// leaves out the postseason, so football asks for that part too.
+async function fetchTeamSchedule(url, withPostseason = true) {
+  const get = async u => { const res = await fetch(u); if (!res.ok) throw new Error("bad response"); return res.json(); };
+  const [data, post] = await Promise.all([get(url), withPostseason ? get(`${url}&seasontype=3`).catch(() => null) : null]);
+  if (post && post.events) {
+    const ids = new Set((data.events || []).map(e => e.id));
+    data.events = [...(data.events || []), ...post.events.filter(e => !ids.has(e.id))];
+  }
+  return data;
+}
+
 // Their team's games get a stripe on the left in the team's two colors,
 // set here as --fav-1 and --fav-2 (gold until the colors load). A second
 // color that's missing, near white or near black repeats the first.
@@ -360,9 +372,7 @@ async function renderMyTeam() {
   const key = `${sport}:${team.id}`;
   if (!myTeamCache[key]) {
     try {
-      const res = await fetch(MY_TEAM_FEEDS[sport](team.id));
-      if (!res.ok) throw new Error("bad response");
-      myTeamCache[key] = await res.json();
+      myTeamCache[key] = await fetchTeamSchedule(MY_TEAM_FEEDS[sport](team.id), sport !== "hoops");
     } catch (e) {
       box.innerHTML = `<div class="team-sched-note">Couldn't load ${escapeHtml(team.name)}'s games right now.</div>`;
       return;

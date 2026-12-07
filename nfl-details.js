@@ -105,9 +105,7 @@ async function renderTeamSchedule(body, teamId, onRecord, autoScroll, opts = {})
   body.innerHTML = `<div class="team-sched-note">Loading schedule...</div>`;
   try {
     if (!teamScheduleCache[teamId]) {
-      const res = await fetch(`${ESPN_NFL}/teams/${teamId}/schedule?season=${SEASON.football}`);
-      if (!res.ok) throw new Error("bad response");
-      teamScheduleCache[teamId] = await res.json();
+      teamScheduleCache[teamId] = await fetchTeamSchedule(`${ESPN_NFL}/teams/${teamId}/schedule?season=${SEASON.football}`);
     }
     const data = teamScheduleCache[teamId];
     const events = (data.events || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
