@@ -5671,3 +5671,11 @@ body.pop-open { overflow: hidden; }
 .bc-rules { margin-top: 1rem; }
 .bc-rules > summary { color: var(--accent-gold); font-weight: 800; cursor: pointer; }
 .bc-rules p { margin: 0.6rem 0 0; }
+
+/* Messages from the admins (common.js showPlayerMessages) */
+.player-msg-modal { max-width: 440px; }
+.player-msg-body { padding: 1rem; overflow-y: auto; }
+.player-msg + .player-msg { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border-color); }
+.player-msg-meta { color: var(--text-muted); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.35rem; }
+.player-msg-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.player-msg-ok { display: block; width: 100%; margin-top: 1.1rem; }

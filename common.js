@@ -149,11 +149,49 @@ function addAccountBar(row) {
     showAdminLinks(account);
     askForFavorite(account);
     askToSignIn(account);
+    showPlayerMessages(account);
     // Picks drawn before the account was known: draw them again, so the
     // player's own season moves to Your Season.
     if (lastCousinList) renderCousinList(...lastCousinList);
     if (typeof onAccountReady === "function") onAccountReady(account);
   });
+}
+
+// ---- Messages from the admins ----
+// Sent from the admin page to one player or to everyone (player-
+// messages.sql). Waiting ones show together in a pop-up on the next page
+// the player opens signed in. "Got it" marks them seen for good.
+async function showPlayerMessages(account) {
+  if (!account || !account.name || document.getElementById("playerMsgOverlay")) return;
+  const { data, error } = await supabaseClient.rpc("my_messages");
+  if (error || !data || !data.length) return;
+  const from = [...new Set(data.map(m => m.sender_name))].join(" & ");
+  const overlay = document.createElement("div");
+  overlay.id = "playerMsgOverlay";
+  overlay.className = "team-sched-overlay";
+  overlay.style.display = "flex";
+  overlay.innerHTML = `
+    <div class="team-sched-modal player-msg-modal" role="dialog" aria-modal="true" aria-labelledby="playerMsgTitle">
+      <div class="team-sched-header">
+        <div class="team-sched-title" id="playerMsgTitle">&#128236; ${data.length > 1 ? "Messages" : "Message"} from ${escapeHtml(from)}</div>
+      </div>
+      <div class="player-msg-body">
+        ${data.map(m => `
+          <div class="player-msg">
+            <div class="player-msg-meta">${escapeHtml(m.sender_name)}${m.everyone ? " · to everyone" : ""} · ${new Date(m.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div>
+            <div class="player-msg-text">${escapeHtml(m.body)}</div>
+          </div>`).join("")}
+        <button type="button" class="btn-submit player-msg-ok" id="playerMsgOk">Got it</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById("playerMsgOk").onclick = async e => {
+    e.target.disabled = true;
+    e.target.textContent = "Saving...";
+    const { error: markErr } = await supabaseClient.rpc("mark_messages_seen", { p_ids: data.map(m => m.id) });
+    if (markErr) { e.target.disabled = false; e.target.textContent = "Didn't save. Tap to try again"; return; }
+    overlay.remove();
+  };
 }
 
 // ---- Sign-in pop-up ----

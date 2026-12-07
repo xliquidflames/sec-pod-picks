@@ -458,6 +458,17 @@
     .error-fixed { margin-top: 0.5rem; }
     .error-fixed summary { cursor: pointer; color: var(--text-muted); }
     .error-fixed-row { display: flex; flex-direction: column; padding: 0.4rem 0; border-top: 1px solid var(--border-color); font-size: 0.78rem; overflow-wrap: anywhere; }
+    /* --- Messages to players --- */
+    .msg-item { padding: 0.65rem 0; border-top: 1px solid var(--border-color); font-size: 0.85rem; }
+    .msg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .msg-to { font-weight: 800; }
+    .msg-when { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+    .msg-text { margin: 0.35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .msg-seen { color: var(--success); font-weight: 700; font-size: 0.8rem; }
+    .msg-unseen { color: var(--accent-gold); font-weight: 700; font-size: 0.8rem; }
+    .msg-who { margin-top: 0.3rem; font-size: 0.78rem; }
+    .msg-who summary { cursor: pointer; font-weight: 700; }
+    .msg-who div { color: var(--text-muted); padding: 0.3rem 0 0 0.6rem; line-height: 1.5; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -497,6 +508,21 @@
         <span class="news-status" id="newsStatus"></span>
         <div class="news-recent-title">Recent posts</div>
         <div id="newsRecent"><div class="empty-note">Loading...</div></div>
+      </div>
+
+      <!-- Messages to players: a pop-up on their next visit. -->
+      <div class="card" id="messages">
+        <div class="section-title">&#128236; Message a Player</div>
+        <div class="section-desc">Pops up the next time they open a pick'em page signed in, and stays until they tap "Got it". Pick Everyone for an announcement: every player sees it once.</div>
+        <label class="news-label" for="msgTo">To</label>
+        <input type="text" id="msgTo" class="news-input" list="msgNames" autocomplete="off" placeholder="Start typing a name, or Everyone">
+        <datalist id="msgNames"></datalist>
+        <label class="news-label" for="msgBody">Message</label>
+        <textarea id="msgBody" class="news-input" rows="3" maxlength="1000" placeholder="Hey, your Week 14 picks didn't save. Try again before kickoff."></textarea>
+        <button type="button" class="btn-run-query" id="msgSendBtn" onclick="sendPlayerMessage()">Send</button>
+        <span class="news-status" id="msgStatus"></span>
+        <div class="news-recent-title">Sent</div>
+        <div id="msgSent"><div class="empty-note">Loading...</div></div>
       </div>
 
       <!-- Error log: new errors big and red, fixed ones small underneath. -->
@@ -1364,7 +1390,104 @@
       loadNews();
     }
 
+    // ---- Messages to players (player-messages.sql) ----
+    const MSG_EVERYONE = "Everyone";
+    const msgWhen = t => new Date(t).toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+    async function loadMessageNames() {
+      const { data } = await supabaseClient.from("profiles").select("display_name, deactivated_at").order("display_name");
+      const names = (data || []).filter(p => !p.deactivated_at).map(p => p.display_name)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      document.getElementById("msgNames").innerHTML = [MSG_EVERYONE, ...names]
+        .map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
+    }
+
+    async function sendPlayerMessage() {
+      const toBox = document.getElementById("msgTo");
+      const bodyBox = document.getElementById("msgBody");
+      const btn = document.getElementById("msgSendBtn");
+      const status = document.getElementById("msgStatus");
+      const to = toBox.value.trim();
+      const body = bodyBox.value.trim();
+      const everyone = to.toLowerCase() === MSG_EVERYONE.toLowerCase();
+      status.style.color = "var(--danger)";
+      if (!to) { status.textContent = "Pick who it's to."; return; }
+      if (!body) { status.textContent = "Type a message."; return; }
+      if (everyone && btn.dataset.sure !== "1") {
+        btn.dataset.sure = "1";
+        btn.textContent = "Tap again to send to everyone";
+        status.textContent = "";
+        return;
+      }
+      btn.disabled = true;
+      status.style.color = "var(--text-muted)";
+      status.textContent = "Sending...";
+      const { error } = await supabaseClient.rpc("admin_send_message", { p_to: everyone ? null : to, p_body: body });
+      btn.disabled = false;
+      btn.dataset.sure = "";
+      btn.textContent = "Send";
+      if (error) {
+        status.style.color = "var(--danger)";
+        status.textContent = /admin_send_message/.test(error.message) ? "Run supabase/player-messages.sql first." : `Didn't send: ${error.message}`;
+        return;
+      }
+      status.style.color = "var(--success)";
+      status.textContent = `Sent to ${everyone ? "everyone" : to}.`;
+      toBox.value = "";
+      bodyBox.value = "";
+      loadPlayerMessages();
+    }
+    document.addEventListener("input", e => {
+      if (e.target.id === "msgTo" || e.target.id === "msgBody") {
+        const btn = document.getElementById("msgSendBtn");
+        if (btn.dataset.sure) { btn.dataset.sure = ""; btn.textContent = "Send"; }
+      }
+    });
+
+    async function loadPlayerMessages() {
+      const box = document.getElementById("msgSent");
+      const { data, error } = await supabaseClient.rpc("admin_player_messages");
+      if (error) {
+        box.innerHTML = `<div class="empty-note" style="color: var(--danger);">${/admin_player_messages/.test(error.message) ? "Run supabase/player-messages.sql first." : escapeHtml(error.message)}</div>`;
+        return;
+      }
+      if (!data || !data.length) { box.innerHTML = `<div class="empty-note">Nothing sent yet.</div>`; return; }
+      box.innerHTML = data.map(m => {
+        let seenHtml;
+        if (m.everyone) {
+          const total = m.seen.length + m.unseen.length;
+          seenHtml = `
+            <div class="${m.unseen.length ? "msg-unseen" : "msg-seen"}">Seen by ${m.seen.length} of ${total}</div>
+            ${m.seen.length ? `<details class="msg-who"><summary>Got it (${m.seen.length})</summary><div>${m.seen.map(r => `${escapeHtml(r.name)} <span class="msg-when">${msgWhen(r.at)}</span>`).join("<br>")}</div></details>` : ""}
+            ${m.unseen.length ? `<details class="msg-who"><summary>Not yet (${m.unseen.length})</summary><div>${m.unseen.map(escapeHtml).join(", ")}</div></details>` : ""}`;
+        } else {
+          seenHtml = m.seen.length
+            ? `<div class="msg-seen">&#10003; Got it ${msgWhen(m.seen[0].at)}</div>`
+            : `<div class="msg-unseen">Not seen yet</div>`;
+        }
+        return `
+          <div class="msg-item">
+            <div class="msg-head">
+              <div><span class="msg-to">To ${m.everyone ? "Everyone" : escapeHtml(m.to_name || "a deleted account")}</span> <span class="msg-when">· ${msgWhen(m.created_at)} · from ${escapeHtml(m.sender_name)}</span></div>
+              <button type="button" class="news-delete" onclick="deletePlayerMessage(${Number(m.id)}, this)">Delete</button>
+            </div>
+            <div class="msg-text">${escapeHtml(m.body)}</div>
+            ${seenHtml}
+          </div>`;
+      }).join("");
+    }
+
+    async function deletePlayerMessage(id, btn) {
+      if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; return; }
+      btn.disabled = true;
+      const { error } = await supabaseClient.rpc("admin_delete_message", { p_id: id });
+      if (error) { btn.disabled = false; btn.textContent = "Failed. Retry"; return; }
+      loadPlayerMessages();
+    }
+
     async function loadEverything() {
+      loadMessageNames();
+      loadPlayerMessages();
       drawNewsTeams();
       loadNews();
       // From an Edit link on the main site: admin.html?edit=12#news
