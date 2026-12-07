@@ -3,7 +3,7 @@
 // week's picks (sec.js, "The CFP bracket"). Everyone's shows
 // here, scored from ESPN's results (and before then, unscored). Loaded by siteScript() in load.js.
 
-const bc = { field: null, entries: [], results: {}, finalTotal: null, viewing: null, me: "" };
+const bc = { field: null, entries: [], results: {}, finalTotal: null, open: new Set(), me: "" };
 
 // Every bracket: the cousins' (from their entries) and the hosts'.
 async function bcLoad() {
@@ -34,10 +34,12 @@ function bcRanked() {
     .sort((a, b) => (b.points - a.points) || (done ? ((a.off ?? 999) - (b.off ?? 999)) : (b.max - a.max)) || a.name.localeCompare(b.name));
 }
 
+// Each name opens its bracket right under it; any number can be open.
 function bcRenderStandings() {
   const box = document.getElementById("bcLeaderboard");
   const ranked = bcRanked();
   const done = !!bc.results.f;
+  const started = Object.keys(bc.results).length > 0;
   if (!ranked.length) {
     box.innerHTML = `<div class="card"><h2 class="section-title">Standings</h2><p class="bc-note">No one filled out a bracket this year.</p></div>`;
     return;
@@ -45,7 +47,8 @@ function bcRenderStandings() {
   const top = ranked[0];
   const rows = ranked.map((e, i) => {
     const prev = ranked[i - 1];
-    const place = prev && e.points === prev.points && (!done || e.off === prev.off) ? "" : i + 1;
+    // No places until a game has been played: everyone's tied at 0.
+    const place = !started || (prev && e.points === prev.points && (!done || e.off === prev.off)) ? "" : i + 1;
     const champ = bracketTeam(bc.field, e.picks.f);
     const trophies = done ? [
       e === top ? `<span title="Bracket Champion">&#127942;</span>` : "",
@@ -53,45 +56,43 @@ function bcRenderStandings() {
       e.right === 11 ? `<span title="Perfect Bracket">&#128142;</span>` : ""
     ].join("") : "";
     const key = `${e.host ? "host:" : ""}${e.name}`;
+    const open = bc.open.has(key);
     return `
-      <button type="button" class="bc-row${e.name.toLowerCase() === bc.me ? " me" : ""}${bc.viewing === key ? " viewing" : ""}" onclick="bcView('${escapeHtml(key).replace(/'/g, "&#39;")}')">
-        <span class="bc-place">${place}</span>
-        <span class="bc-who">${escapeHtml(e.name)}${e.host ? ` <small class="bc-host">HOST</small>` : ""} ${trophies}</span>
-        ${champ ? `<img class="bc-champ" src="${bracketLogo(champ.id)}" alt="${escapeHtml(champ.name)}" title="Champion pick: ${escapeHtml(champ.name)}" data-fixed-size>` : `<span class="bc-champ"></span>`}
-        <span class="bc-pts">${e.points}<small>${done ? "" : ` / ${e.max}`}</small></span>
-      </button>`;
+      <div class="bc-entry${open ? " open" : ""}${e.name.toLowerCase() === bc.me && !e.host ? " me" : ""}" data-key="${escapeHtml(key)}">
+        <button type="button" class="bc-row" aria-expanded="${open}" onclick="bcToggle(this.parentElement)">
+          <span class="bc-place">${place}</span>
+          <span class="bc-who">${escapeHtml(e.name)}${e.host ? ` <small class="bc-host">HOST</small>` : ""} ${trophies}</span>
+          ${champ ? `<img class="bc-champ" src="${bracketLogo(champ.id)}" alt="${escapeHtml(champ.name)}" title="Champion pick: ${escapeHtml(champ.name)}" data-fixed-size>` : `<span class="bc-champ"></span>`}
+          <span class="bc-pts">${e.points}<small>${done ? "" : ` / ${e.max}`}</small></span>
+          <span class="bc-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="bc-entry-body">${open ? bcEntryHtml(e) : ""}</div>
+      </div>`;
   }).join("");
   box.innerHTML = `
     <div class="card">
       <h2 class="section-title">Standings</h2>
-      <p class="bc-note">${done ? `Final. The title game had ${bc.finalTotal} points.` : bracketOpen() ? `${ranked.length} bracket${ranked.length === 1 ? "" : "s"} in. They can change until the lock. Tap a name to see their bracket.` : "Points so far / the most each bracket can still get. Tap a name to see their bracket."}</p>
-      <div class="bc-head"><span></span><span>Name</span><span>Champ</span><span>Pts</span></div>
+      <p class="bc-note">${done ? `Final. The title game had ${bc.finalTotal} points.` : bracketOpen() ? `${ranked.length} bracket${ranked.length === 1 ? "" : "s"} in. They can change until the lock.` : "Points so far / the most each bracket can still get."} <strong>Tap a name to see their bracket.</strong></p>
+      <div class="bc-head"><span></span><span>Name</span><span>Champ</span><span>Pts</span><span></span></div>
       ${rows}
     </div>`;
 }
 
-function bcView(key) {
-  bc.viewing = key;
-  bcRenderStandings();
-  bcRenderViewer();
-  document.getElementById("bcBracketCard").scrollIntoView({ behavior: "smooth", block: "start" });
+function bcEntryHtml(e) {
+  const s = bracketScore(e.picks, bc.results, bc.field);
+  return `<p class="bc-note"><strong>${s.points} points</strong> (${s.right} of 11 right)${bc.results.f ? "" : `, up to ${s.max} possible`}. Tiebreaker: ${e.tiebreak ?? "none"} total points.</p>
+    ${bracketGridHtml(e.picks, bc.field, { results: bc.results })}`;
 }
 
-function bcRenderViewer() {
-  const card = document.getElementById("bcBracketCard");
-  const keyOf = e => `${e.host ? "host:" : ""}${e.name}`;
-  const entry = bc.entries.find(e => keyOf(e) === bc.viewing) || bc.entries.find(e => !e.host && e.name.toLowerCase() === bc.me);
-  if (!entry) {
-    card.innerHTML = `<h2 class="section-title">The Playoff so far</h2>${bracketGridHtml(bc.results, bc.field, { results: bc.results })}`;
-    return;
-  }
-  bc.viewing = keyOf(entry);
-  const s = bracketScore(entry.picks, bc.results, bc.field);
-  const mine = !entry.host && entry.name.toLowerCase() === bc.me;
-  card.innerHTML = `
-    <h2 class="section-title">${mine ? "Your bracket" : `${escapeHtml(entry.name)}'s bracket`}</h2>
-    <p class="bc-note"><strong>${s.points} points</strong> (${s.right} of 11 right)${bc.results.f ? "" : `, up to ${s.max} possible`}. Tiebreaker: ${entry.tiebreak ?? "none"} total points.</p>
-    ${bracketGridHtml(entry.picks, bc.field, { results: bc.results })}`;
+// Opens or closes one name's bracket in place.
+function bcToggle(el) {
+  const key = el.dataset.key;
+  const open = !bc.open.has(key);
+  if (open) bc.open.add(key); else bc.open.delete(key);
+  el.classList.toggle("open", open);
+  el.querySelector(".bc-row").setAttribute("aria-expanded", open);
+  const entry = bc.entries.find(e => `${e.host ? "host:" : ""}${e.name}` === key);
+  el.querySelector(".bc-entry-body").innerHTML = open && entry ? bcEntryHtml(entry) : "";
 }
 
 async function bcStart() {
@@ -117,13 +118,14 @@ async function bcStart() {
   const open = bracketOpen();
   sub.textContent = open ? `Fill out your bracket on the ${weekName(RW + 1)} picks page. Brackets lock ${when}.` : `Brackets locked ${when}.`;
   ({ results: bc.results, finalTotal: bc.finalTotal } = bracketResults(bc.field));
+  // A link from a player's card (?name=) opens their bracket.
   const asked = new URLSearchParams(location.search).get("name");
-  if (asked) {
-    const hit = bc.entries.find(e => e.name.toLowerCase() === asked.toLowerCase());
-    if (hit) bc.viewing = `${hit.host ? "host:" : ""}${hit.name}`;
-  }
+  const hit = asked && bc.entries.find(e => e.name.toLowerCase() === asked.toLowerCase());
+  if (hit) bc.open.add(`${hit.host ? "host:" : ""}${hit.name}`);
   bcRenderStandings();
-  bcRenderViewer();
+  // After the lock, the real Playoff under the standings; before it, nothing.
+  card.style.display = open ? "none" : "";
+  if (!open) card.innerHTML = `<h2 class="section-title">The Playoff so far</h2>${bracketGridHtml(bc.results, bc.field, { results: bc.results })}`;
   // Until the lock: the way to fill one out (or change it), above the standings.
   if (open) {
     const mine = bc.entries.some(e => !e.host && e.name.toLowerCase() === bc.me);

@@ -5561,13 +5561,11 @@ button.tourney-banner {
 .bc-tiebreak label { display: block; margin-bottom: 0.4rem; color: var(--text-main); font-size: 0.9rem; font-weight: 800; }
 .bc-tiebreak .form-field { max-width: 9rem; }
 .bc-signin { display: block; margin-bottom: 1.2rem; text-align: center; text-decoration: none; }
-.bc-head, .bc-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2.2rem 4.2rem; align-items: center; gap: 0.5rem; }
+.bc-head, .bc-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 2.2rem 4rem 1.2rem; align-items: center; gap: 0.45rem; }
 .bc-head { padding: 0 0.6rem 0.35rem; color: var(--text-muted); font-size: 0.7rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 .bc-head span:nth-child(3) { text-align: center; }
-.bc-head span:last-child { text-align: right; }
-.bc-row { width: 100%; margin-bottom: 0.4rem; padding: 0.55rem 0.6rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
-.bc-row.me { border-color: var(--accent-gold); }
-.bc-row.viewing { background: rgba(251, 191, 36, 0.12); }
+.bc-head span:nth-child(4) { text-align: right; }
+.bc-row { width: 100%; margin: 0; padding: 0.55rem 0.6rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
 .bc-place { color: var(--text-muted); font-weight: 900; text-align: center; }
 .bc-who { overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .bc-champ { width: 26px; height: 26px; justify-self: center; object-fit: contain; }
@@ -5647,3 +5645,12 @@ body.pop-open { overflow: hidden; }
 .season-details > summary::after { content: "\25BE"; }
 .season-details[open] > summary::after { content: "\25B4"; }
 .season-details[open] > summary { margin-bottom: 0.5rem; }
+.bc-entry { margin-bottom: 0.4rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card-alt); }
+.bc-entry.me { border-color: var(--accent-gold); }
+.bc-entry .bc-row { border: 0; background: none; }
+.bc-chev { color: var(--accent-gold); font-size: 1rem; text-align: center; transition: transform 0.15s; }
+.bc-entry.open .bc-chev { transform: rotate(180deg); }
+.bc-entry.open > .bc-row { border-bottom: 1px solid var(--border-color); border-radius: 10px 10px 0 0; background: rgba(251, 191, 36, 0.08); }
+.bc-entry-body:empty { display: none; }
+.bc-entry-body { padding: 0.7rem 0.15rem 0.5rem; }
+.bc-entry-body .bc-note { padding: 0 0.4rem; }
