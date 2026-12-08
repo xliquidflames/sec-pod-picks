@@ -351,7 +351,30 @@ function gameKind(g, week) {
   const cfp = cfpGames.some(c => c.eventId === String(g.eventId)) || /playoff|cfp/i.test(note);
   if (cfp) return { cfp: true, text: CFP_ROUND_NAMES[week] || "CFP" };
   const bowl = (note.split(/\s+[-–—]\s+|[,:]/).find(p => /\bbowl\b/i.test(p)) || note).trim();
-  return { cfp: false, text: bowl || "Bowl" };
+  return { cfp: false, text: shortBowlName(bowl) || "Bowl" };
+}
+
+// Bowl names without the sponsor: "Union Home Mortgage Gasparilla Bowl" is
+// the Gasparilla Bowl, "TaxSlayer Gator Bowl" the Gator Bowl. Bowls named
+// only for a sponsor (ReliaQuest, Pop-Tarts, Duke's Mayo) keep the name.
+// A bowl not on the list keeps its name, less "presented by ..." and such.
+const BOWL_CORES = [
+  "Gasparilla", "Music City", "Gator", "Citrus", "Orange", "Sugar", "Rose", "Cotton", "Peach", "Fiesta",
+  "Texas", "Liberty", "Las Vegas", "Independence", "Birmingham", "Armed Forces", "Alamo", "Pinstripe",
+  "New Mexico", "Frisco", "Fenway", "Sun", "First Responder", "Arizona", "Bahamas", "Hawai'i", "Hawaii",
+  "Holiday", "LA", "Myrtle Beach", "Boca Raton", "Camellia", "Cure", "Military", "New Orleans",
+  "Idaho Potato", "Salute to Veterans", "Celebration", "Detroit", "Quick Lane"
+];
+function shortBowlName(name) {
+  const text = String(name || "").replace(/[’‘]/g, "'")
+    .replace(/\s+(presented|hosted|powered)\s+by\b.*$/i, "")
+    .replace(/\s+(game|classic)\s*$/i, "").trim();
+  if (!/\bbowl\b/i.test(text)) return text;
+  const before = text.replace(/\s+bowl\b.*$/i, "").trim();
+  // The longest listed name that ends the words before "Bowl".
+  const core = BOWL_CORES.filter(c => new RegExp(`(^|\\s)${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i").test(before))
+    .sort((a, b) => b.length - a.length)[0];
+  return core ? `${before.slice(before.length - core.length)} Bowl` : text;
 }
 
 // The logo for a Playoff team by name, for a bracket pick shown on a game
