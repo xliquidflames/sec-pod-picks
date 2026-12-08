@@ -908,6 +908,92 @@ function loadHoopsStats() {
   return hoopsStatsPromise;
 }
 
+// ---- Your Team: season stat ranks and player leaders ----
+// The same box football has. Ranks come from "hoops-teamstats" above;
+// leaders from ESPN's team leaders (per game), names looked up one by one.
+const MY_HOOPS_STATS = [
+  ["scoringOffense", "scoringDefense", "Scoring"],
+  ["fgOffense", "fgDefense", "FG %"],
+  ["threeOffense", "threeDefense", "3PT %"],
+  ["reboundOffense", "reboundDefense", "Rebounds"],
+  ["turnoverOffense", "turnoverDefense", "Turnovers"]
+];
+const HOOPS_LEADER_ROWS = [
+  ["pointsPerGame", "Points", "PPG"],
+  ["reboundsPerGame", "Rebounds", "RPG"],
+  ["assistsPerGame", "Assists", "APG"],
+  ["stealsPerGame", "Steals", "SPG"],
+  ["blocksPerGame", "Blocks", "BPG"]
+];
+
+const hoopsLeadersCache = {};
+const espnJson = async url => {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url.replace(/^http:/, "https:"), { signal: ctrl.signal });
+    if (!res.ok) throw new Error("bad response");
+    return await res.json();
+  } finally { clearTimeout(timer); }
+};
+function loadHoopsLeaders(teamId) {
+  if (!hoopsLeadersCache[teamId]) {
+    hoopsLeadersCache[teamId] = (async () => {
+      const data = await espnJson(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/${HOOPS_SEASON}/types/2/teams/${teamId}/leaders?lang=en&region=us`);
+      const cats = data.categories || [];
+      const rows = await Promise.all(HOOPS_LEADER_ROWS.map(async ([key, label, unit]) => {
+        const cat = cats.find(c => c.name === key);
+        const top = cat && (cat.leaders || [])[0];
+        if (!top || !top.athlete || !top.athlete.$ref) return null;
+        const who = await espnJson(top.athlete.$ref).catch(() => null);
+        const name = who && (who.displayName || who.fullName);
+        if (!name) return null;
+        const value = top.displayValue || (typeof top.value === "number" ? top.value.toFixed(1) : "");
+        return { label, name, stat: `${value} ${unit}` };
+      }));
+      return rows.filter(Boolean);
+    })();
+    hoopsLeadersCache[teamId].catch(() => { delete hoopsLeadersCache[teamId]; });
+  }
+  return hoopsLeadersCache[teamId];
+}
+
+async function fillMyTeamStats(box, team) {
+  if (!box || !team) return;
+  const holder = document.createElement("div");
+  holder.className = "my-team-stats";
+  box.appendChild(holder);
+  const [ranksRes, leadersRes] = await Promise.allSettled([loadHoopsStats(), team.id ? loadHoopsLeaders(team.id) : Promise.reject()]);
+  const parts = [];
+
+  if (ranksRes.status === "fulfilled") {
+    const { byName, counts } = ranksRes.value;
+    let mine = {};
+    for (const n of hoopsTeamNames(team)) if (byName[hoopsNorm(n)]) { mine = byName[hoopsNorm(n)]; break; }
+    const tier = (rank, key) => {
+      const share = rank / (counts[key] || 365);
+      return share <= 1 / 3 ? "good" : share <= 2 / 3 ? "ok" : "bad";
+    };
+    const pill = key => mine[key] ? `<span class="stat-rank ${tier(mine[key], key)}">#${mine[key]}</span>` : `<span class="stat-rank none">-</span>`;
+    const cells = MY_HOOPS_STATS.filter(([off, def]) => mine[off] || mine[def]).map(([off, def, label]) =>
+      `<span class="my-stat-label">${label}</span>${pill(off)}${pill(def)}`).join("");
+    if (cells) parts.push(`<div class="my-team-col"><div class="my-team-sub">Team Stats</div>
+      <div class="my-stat-grid"><span></span><span class="my-stat-head">Off</span><span class="my-stat-head">Def</span>${cells}</div></div>`);
+  }
+
+  if (leadersRes.status === "fulfilled" && leadersRes.value.length) {
+    const rows = leadersRes.value.map(r => `<div class="my-leader">
+        <span class="my-leader-cat">${r.label}</span>
+        <span class="my-leader-name">${escapeHtml(r.name)}</span>
+        <span class="my-leader-stat"><span>${escapeHtml(r.stat)}</span></span>
+      </div>`).join("");
+    parts.push(`<div class="my-team-col"><div class="my-team-sub">Leaders</div>${rows}</div>`);
+  }
+
+  if (parts.length) holder.innerHTML = parts.join("");
+  else holder.remove();
+}
+
 // Stat ranks are one saved call for every team, so they load in the
 // background. Series history waits for a tap, to save CBBD calls.
 function preloadDetails() {

@@ -1,6 +1,8 @@
 // The Team Schedule graphic from graphics.html (1920x1080), drawn on any
-// canvas. Used by the Your Team box on the SEC football page.
-// drawTeamScheduleGraphic(canvas, teamId, scheduleJson) -> true if drawn.
+// canvas. Used by the Your Team box on the SEC football and SEC hoops pages.
+// drawTeamScheduleGraphic(canvas, teamId, scheduleJson, sport) -> true if
+// drawn. sport is "cfb" (the default) or "hoops": hoops shows the season as
+// "2026-27" and fits its 30-some games in more, smaller squares.
 (() => {
     const YEAR = SEASON.football;  // common.js
     const TEAMS = [
@@ -92,7 +94,7 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    function scheduleData(team, data) {
+    function scheduleData(team, data, sport) {
       if (!data || !data.events) return null;
       let w = 0, l = 0, cw = 0, cl = 0;
       const games = data.events.map(ev => {
@@ -104,7 +106,10 @@
         const score = c => parseInt((c.score && (c.score.displayValue ?? c.score.value)) ?? c.score, 10);
         const ours = score(us), theirs = score(them);
         const won = done && (us.winner === true || ours > theirs);
-        const sec = SEC_IDS.has(String(them.team.id));
+        // Hoops: ESPN marks conference games (an SEC team met in a
+        // November tournament doesn't count). Football: any SEC opponent.
+        const sec = sport === "hoops" && typeof comp.conferenceCompetition === "boolean"
+          ? comp.conferenceCompetition : SEC_IDS.has(String(them.team.id));
         if (done) { if (won) { w++; if (sec) cw++; } else { l++; if (sec) cl++; } }
         return {
           date: new Date(comp.date || ev.date),
@@ -116,9 +121,9 @@
       return { games, record: `${w}-${l}`, secRecord: `${cw}-${cl}` };
     }
 
-    async function drawSchedule(ctx, team, data) {
+    async function drawSchedule(ctx, team, data, sport) {
       await loadFonts();
-      const sched = scheduleData(team, data);
+      const sched = scheduleData(team, data, sport);
       blank(ctx);
       if (!sched) {
         plain(ctx, `Couldn't load ${team.name}'s schedule.`, W / 2, H / 2, { font: "60px 'Archivo Black'", fill: "#FFFFFF" });
@@ -138,8 +143,10 @@
       ctx.fillStyle = "#2B2B2E";
       ctx.fillRect(px, 0, pw, H);
       drawContained(ctx, teamLogo, px + 30, 20, 250);
-      const year = String(sched.games[0] ? sched.games[0].date.getFullYear() : YEAR);
-      outlined(ctx, year, px + 640, 160, { font: "170px 'Archivo Black'", fill: "#FFFFFF", stroke: "#000", width: 6 });
+      const year = sport === "hoops"
+        ? `${SEASON.hoops - 1}-${String(SEASON.hoops).slice(2)}`
+        : String(sched.games[0] ? sched.games[0].date.getFullYear() : YEAR);
+      outlined(ctx, year, px + 640, 160, { font: "170px 'Archivo Black'", fill: "#FFFFFF", stroke: "#000", width: 6, maxWidth: 820 });
       outlined(ctx, "SCHEDULE", px + 640, 240, { font: "78px 'Archivo Black'", fill: "#FFFFFF", stroke: "#000", width: 5 });
 
       const ly = 268, sq = 42;
@@ -150,34 +157,43 @@
       outlined(ctx, "AWAY", px + 675, ly + sq - 4, { font: "48px 'Archivo Black'", fill: "#FFFFFF", stroke: "#000", width: 4, align: "left" });
       drawContained(ctx, podLogo, px + pw - 150, 200, 120);
 
-      const gx = px + 25, gy = 330, gw = pw - 50, gh = H - gy - 20, gap = 14, cols = 4;
-      const rows = Math.max(1, Math.ceil(sched.games.length / cols));
+      const gx = px + 25, gy = 330, gw = pw - 50, gh = H - gy - 20, n = sched.games.length;
+      // Football: 4 across, as on graphics.html. Hoops: however many across
+      // gives the biggest squares.
+      let cols = 4, gap = 14;
+      if (sport === "hoops" && n > 16) {
+        gap = 10;
+        const side = c => { const r = Math.ceil(n / c); return Math.min((gw - gap * (c - 1)) / c, (gh - gap * (r - 1)) / r); };
+        for (let c = 5; c <= 10; c++) if (side(c) > side(cols)) cols = c;
+      }
+      const rows = Math.max(1, Math.ceil(n / cols));
       const tw = (gw - gap * (cols - 1)) / cols, th = (gh - gap * (rows - 1)) / rows;
+      const small = cols > 4;  // smaller squares: thinner lines, bigger date text for its size
       sched.games.forEach((g, i) => {
         const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
         ctx.fillStyle = g.home ? team.color : "#FFFFFF";
         ctx.fillRect(x, y, tw, th);
-        ctx.lineWidth = 5; ctx.strokeStyle = GOLD;
+        ctx.lineWidth = small ? 4 : 5; ctx.strokeStyle = GOLD;
         ctx.strokeRect(x, y, tw, th);
         const logoSize = Math.min(tw, th) * 0.78;
         drawContained(ctx, oppLogos[i], x + (tw - logoSize) / 2, y + (th - logoSize) / 2, logoSize);
         if (g.done) {
           const color = g.won ? WIN : LOSS;
-          outlined(ctx, g.won ? "WIN" : "LOSS", x + tw / 2, y + th * 0.36, { font: `${Math.round(th * 0.4)}px Anton`, fill: color, stroke: "#0B0B0B", width: 8, maxWidth: tw - 16 });
-          outlined(ctx, g.score, x + tw / 2, y + th - 14, { font: `${Math.round(th * 0.3)}px Anton`, fill: color, stroke: "#0B0B0B", width: 7, maxWidth: tw - 16 });
+          outlined(ctx, g.won ? "WIN" : "LOSS", x + tw / 2, y + th * 0.36, { font: `${Math.round(th * 0.4)}px Anton`, fill: color, stroke: "#0B0B0B", width: small ? 6 : 8, maxWidth: tw - 12 });
+          outlined(ctx, g.score, x + tw / 2, y + th - 14, { font: `${Math.round(th * 0.3)}px Anton`, fill: color, stroke: "#0B0B0B", width: small ? 5 : 7, maxWidth: tw - 12 });
         } else {
           const label = `${g.date.toLocaleDateString("en-US", { month: "short", timeZone: "America/New_York" }).toUpperCase()}. ${g.date.toLocaleDateString("en-US", { day: "numeric", timeZone: "America/New_York" })}`;
           const fill = g.home ? (isLight(team.color) ? "#111" : "#FFFFFF") : (team.color === "#000000" ? "#111" : team.color);
-          outlined(ctx, label, x + tw / 2, y + th - 14, { font: `${Math.round(th * 0.17)}px 'Archivo Black'`, fill, stroke: g.home ? "#000" : "#FFFFFF", width: 5, maxWidth: tw - 16 });
+          outlined(ctx, label, x + tw / 2, y + th - (small ? 10 : 14), { font: `${Math.round(th * (small ? 0.22 : 0.17))}px 'Archivo Black'`, fill, stroke: g.home ? "#000" : "#FFFFFF", width: small ? 4 : 5, maxWidth: tw - 12 });
         }
       });
     }
 
-    window.drawTeamScheduleGraphic = async (canvas, teamId, data) => {
+    window.drawTeamScheduleGraphic = async (canvas, teamId, data, sport = "cfb") => {
       const team = teamById(teamId);
       if (!team || !data || !data.events) return false;
       canvas.width = W; canvas.height = H;
-      await drawSchedule(canvas.getContext("2d"), team, data);
+      await drawSchedule(canvas.getContext("2d"), team, data, sport);
       return true;
     };
 })();
