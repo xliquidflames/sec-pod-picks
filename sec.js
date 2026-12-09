@@ -2055,6 +2055,10 @@ function gameSections(s, away, home, state, comp) {
     out.push(detailsSection("Team Stats", `<table class="details-table stats"><tr><th>${abbr(away)}</th><th></th><th>${abbr(home)}</th></tr>${statRows}</table>`));
   }
 
+  // Every player's stat line (common.js).
+  const box = boxScoreSection(s, away, home, "cfb");
+  if (box) out.push(box);
+
   // Win probability over the game, home team's chance as the line.
   const wpHtml = winProbSection(s, home, away, state, 4, 900);
   if (wpHtml) out.push(wpHtml);

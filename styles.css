@@ -5685,3 +5685,17 @@ body.pop-open { overflow: hidden; }
   .week-selector-bar .week-dropdown { padding-left: 0.4rem; padding-right: 0.4rem; }
   .week-selector-bar .btn-step { padding-left: 0.6rem; padding-right: 0.6rem; }
 }
+
+/* Box score in Details (common.js boxScoreSection) */
+.box-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+.box-tab { flex: 1; padding: 0.4rem 0.5rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card-alt); color: var(--text-muted); font-weight: 800; font-size: 0.85rem; cursor: pointer; }
+.box-tab.active { border-color: var(--accent-gold); color: var(--accent-gold); }
+.box-tab:disabled { opacity: 0.4; cursor: default; }
+.box-group { margin: 0.7rem 0 0.2rem; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-gold); }
+.box-group:first-child { margin-top: 0; }
+.box-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.box-table { font-size: 0.76rem; white-space: nowrap; }
+.box-table td:first-child { position: sticky; left: 0; background: var(--bg-card); padding-right: 0.5rem; font-weight: 700; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; }
+.box-table th, .box-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
+.box-table tr.box-last-starter td { border-bottom: 2px solid var(--border-color); }
+.box-table tr.box-total td { font-weight: 800; color: var(--accent-gold); }

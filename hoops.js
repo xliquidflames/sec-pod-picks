@@ -285,7 +285,9 @@ document.addEventListener("click", (e) => {
   openTeamSchedule(el.dataset.teamId, el.dataset.teamName, el.dataset.teamLogo);
 });
 
+let detailsModalEvent = null;   // the game whose Details fill the pop-up, for live updates
 function showInfoModal(title) {
+  detailsModalEvent = null;
   document.getElementById("infoTitle").textContent = title;
   document.querySelector("#infoOverlay .team-sched-modal").style.maxWidth = "";
   document.getElementById("infoBody").innerHTML = `<div class="team-sched-note">Loading...</div>`;
@@ -637,6 +639,7 @@ function detailsTeamCell(team) {
 function openGameDetails(eventId, title) {
   showInfoModal(title || "Game Details");
   document.querySelector("#infoOverlay .team-sched-modal").style.maxWidth = "560px";
+  detailsModalEvent = eventId;
   renderGameDetails(document.getElementById("infoBody"), eventId);
 }
 
@@ -1110,6 +1113,10 @@ function gameSections(s, away, home, state, comp) {
     const abbr = c => (c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "";
     out.push(detailsSection("Team Stats", `<table class="details-table stats"><tr><th>${abbr(away)}</th><th></th><th>${abbr(home)}</th></tr>${statRows}</table>`));
   }
+
+  // Every player's stat line (common.js).
+  const box = boxScoreSection(s, away, home, "hoops");
+  if (box) out.push(box);
 
   // Win probability over the game, home team's chance as the line.
   const wpHtml = winProbSection(s, home, away, state, 2, 1200);

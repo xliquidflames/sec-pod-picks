@@ -313,6 +313,72 @@ async function showAdminLinks(account) {
 // The details' Win Probability chart: the home team's chance as a line.
 // While a game is on, the line covers only the part of the game played so
 // far (periods of periodSec seconds; overtime fills the chart).
+// ---- Box score: every player's stat line, one team at a time ----
+// From the same ESPN game summary Details already loads. Football shows
+// passing, rushing, receiving, defense, interceptions and kicking; hoops
+// one table of everyone who played, starters first, with team totals.
+// The team picked stays picked through live updates.
+const boxScoreTeam = {};   // event id -> 0 (away) or 1 (home)
+const BOX_FOOTBALL = [
+  ["passing", "Passing"], ["rushing", "Rushing"], ["receiving", "Receiving"],
+  ["defensive", "Defense"], ["interceptions", "Interceptions"], ["kicking", "Kicking"], ["punting", "Punting"]
+];
+const BOX_HOOPS_COLS = ["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "TO", "PF"];
+
+function boxScoreSection(s, away, home, sport) {
+  const players = (s && s.boxscore && s.boxscore.players) || [];
+  const eventId = String((s && s.header && s.header.id) || "");
+  const sides = [away, home].map(c => players.find(p => p.team && c.team && String(p.team.id) === String(c.team.id)));
+  if (!sides[0] && !sides[1]) return "";
+  const pick = boxScoreTeam[eventId] === 1 && sides[1] ? 1 : sides[0] ? 0 : 1;
+  const name = a => escapeHtml((a && (a.shortName || a.displayName)) || "");
+  const table = (labels, rows, totals) => `<div class="box-scroll"><table class="details-table box-table">
+      <tr><th></th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join("")}</tr>
+      ${rows.join("")}
+      ${totals ? `<tr class="box-total"><td>Team</td>${totals.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>` : ""}
+    </table></div>`;
+
+  const panel = side => {
+    if (!side) return `<div class="details-note">No stats yet.</div>`;
+    const groups = side.statistics || [];
+    if (sport === "hoops") {
+      const g = groups[0];
+      if (!g || !(g.athletes || []).length) return `<div class="details-note">No stats yet.</div>`;
+      const labels = g.labels || g.names || [];
+      const cols = BOX_HOOPS_COLS.map(l => labels.indexOf(l)).filter(i => i >= 0);
+      const played = g.athletes.filter(a => !a.didNotPlay && (a.stats || []).length);
+      const rows = played.map((a, i) => `<tr class="${a.starter && !(played[i + 1] || {}).starter && played[i + 1] ? "box-last-starter" : ""}">
+          <td>${name(a.athlete)}</td>${cols.map(c => `<td>${escapeHtml(a.stats[c] ?? "")}</td>`).join("")}</tr>`);
+      const totals = (g.totals || []).length ? cols.map(c => g.totals[c] ?? "") : null;
+      return played.length ? table(cols.map(c => labels[c]), rows, totals) : `<div class="details-note">No stats yet.</div>`;
+    }
+    const parts = BOX_FOOTBALL.map(([key, title]) => {
+      const g = groups.find(x => x.name === key);
+      if (!g || !(g.athletes || []).length) return "";
+      const labels = g.labels || [];
+      const athletes = key === "defensive" ? g.athletes.slice(0, 8) : g.athletes;
+      const rows = athletes.map(a => `<tr><td>${name(a.athlete)}</td>${labels.map((_, i) => `<td>${escapeHtml((a.stats || [])[i] ?? "")}</td>`).join("")}</tr>`);
+      return `<div class="box-group">${title}</div>${table(labels, rows, null)}`;
+    }).join("");
+    return parts || `<div class="details-note">No stats yet.</div>`;
+  };
+
+  const abbr = c => escapeHtml((c.team && (c.team.abbreviation || c.team.shortDisplayName)) || "");
+  return detailsSection("Box Score", `
+    <div class="box-tabs" role="tablist">
+      ${[away, home].map((c, i) => `<button type="button" class="box-tab${i === pick ? " active" : ""}" ${sides[i] ? "" : "disabled"}
+        onclick="pickBoxScoreTeam(this, '${eventId}', ${i})">${abbr(c)}</button>`).join("")}
+    </div>
+    ${sides.map((side, i) => `<div class="box-panel"${i === pick ? "" : " hidden"}>${panel(side)}</div>`).join("")}`);
+}
+
+function pickBoxScoreTeam(btn, eventId, i) {
+  boxScoreTeam[eventId] = i;
+  const box = btn.closest(".details-section");
+  box.querySelectorAll(".box-tab").forEach((b, j) => b.classList.toggle("active", j === i));
+  box.querySelectorAll(".box-panel").forEach((p, j) => { p.hidden = j !== i; });
+}
+
 function winProbSection(s, home, away, state, periods, periodSec) {
   const wp = (s.winprobability || []).map(p => p.homeWinPercentage).filter(v => typeof v === "number");
   if (wp.length < 2) return "";
@@ -2519,6 +2585,97 @@ function startLockCountdown() {
   const timer = setInterval(update, 30000);
   update();
 }
+
+// ---- Live scores ----
+// On the SEC, NFL and Hoops leaderboards, while any game this week is on,
+// the week is fetched from ESPN again every 45 seconds and redrawn: scores,
+// ✓/✗ marks, records, standings. Nothing is saved; it's only what's on
+// screen. What's open stays open (players' cards, Details, the Bracket
+// tab), and the page doesn't jump. Paused while the tab isn't showing
+// or a Your Season / Your Team pop-up is open.
+const LIVE_EVERY_MS = 45000;
+let liveBusy = false;
+
+function liveGamesNow() {
+  if (typeof weekSchedules === "undefined") return [];
+  const now = Date.now();
+  // Kicked off (or about to) within the last 8 hours, not final yet.
+  return (weekSchedules[activeWeek] || []).filter(g => g.eventId && !g.isFinal && g.kickoff &&
+    g.kickoff.getFullYear() < 9999 && g.kickoff.getTime() <= now + 60000 && g.kickoff.getTime() > now - 8 * 3600000);
+}
+
+async function liveTick() {
+  if (liveBusy || document.hidden || typeof renderActiveWeek !== "function" || !document.getElementById("cousinsList")) return;
+  if ([...document.querySelectorAll(".pop-card-overlay")].some(o => o.style.display === "flex")) return;
+  const live = liveGamesNow();
+  if (!live.length) return;
+  liveBusy = true;
+  const week = activeWeek;
+  try {
+    // What's open now, to open again after the redraw.
+    const scrollY = window.scrollY;
+    const eventOf = btn => ((btn.getAttribute("onclick") || "").match(/'(\w+)'/) || [])[1];
+    const openDetails = [...document.querySelectorAll(".details-open .details-link:not(.inline-details-close)")].map(eventOf).filter(Boolean);
+    const openCards = new Set([...document.querySelectorAll(".cousin-item")].filter(el => {
+      const body = el.querySelector(".cousin-picks-body");
+      return body && body.classList.contains("open");
+    }).map(el => el.dataset.name));
+    const openSeason = new Set([...document.querySelectorAll(".cousin-item details.season-details[open]")].map(d => d.closest(".cousin-item").dataset.name));
+    const openIds = [...document.querySelectorAll("[id].open")].map(el => el.id);
+    const openTeams = [...document.querySelectorAll(".per-team-body")].map(b => b.classList.contains("open"));
+    const modal = document.getElementById("infoOverlay");
+    const modalEvent = modal && modal.style.display === "flex" && typeof detailsModalEvent !== "undefined" ? detailsModalEvent : null;
+
+    // Forget this week's ESPN answers (and the live games' Details) so
+    // they're fetched again.
+    const keep = { raw: espnRawCache[week],
+      post: typeof postseasonLoad !== "undefined" ? postseasonLoad : undefined };
+    delete espnRawCache[week];
+    if (keep.post !== undefined && typeof REGULAR_WEEKS !== "undefined" && week > REGULAR_WEEKS) postseasonLoad = null;
+    // If ESPN doesn't answer, leave the page as it was.
+    const fresh = await fetchEspnRaw(week);
+    if (!fresh || !fresh.data || !(fresh.data.events || []).length) {
+      espnRawCache[week] = keep.raw;
+      if (keep.post !== undefined) postseasonLoad = keep.post;
+      return;
+    }
+    if (activeWeek !== week) return;
+    delete weekSchedules[week];
+    gameWinners[week] = {};   // storeWeek fills these again
+    liveGames[week] = {};
+    if (typeof gameSummaryCache !== "undefined") live.forEach(g => { delete gameSummaryCache[g.eventId]; });
+
+    await renderActiveWeek();
+    if (activeWeek !== week) return;   // they switched weeks meanwhile
+
+    document.querySelectorAll(".cousin-item").forEach(el => {
+      const body = el.querySelector(".cousin-picks-body");
+      if (body) body.classList.toggle("open", openCards.has(el.dataset.name));
+      const season = el.querySelector("details.season-details");
+      if (season && openSeason.has(el.dataset.name)) season.open = true;
+    });
+    openIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("open"); });
+    document.querySelectorAll(".per-team-body").forEach((b, i) => { if (openTeams[i]) b.classList.add("open"); });
+    openDetails.forEach(id => {
+      const btn = [...document.querySelectorAll(".details-link:not(.inline-details-close)")].find(b => eventOf(b) === id);
+      if (btn && !btn.closest(".details-open")) btn.click();
+    });
+    if (modalEvent && live.some(g => String(g.eventId) === String(modalEvent)) && typeof renderGameDetails === "function") {
+      const body = document.getElementById("infoBody");
+      const inner = body.closest(".team-sched-modal") || body;
+      const top = inner.scrollTop;
+      await renderGameDetails(body, modalEvent);
+      inner.scrollTop = top;
+    }
+    window.scrollTo(0, scrollY);
+  } catch (err) {
+    console.error("Live score update failed:", err);
+  } finally {
+    liveBusy = false;
+  }
+}
+setInterval(liveTick, LIVE_EVERY_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) liveTick(); });
 
 // ---- Lock Takes ----
 // A player's short note on their Lock of the Week, one per sport per week
