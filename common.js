@@ -1574,12 +1574,14 @@ function picksOpen(weekNum) {
   return (weekSchedules[weekNum] || []).some(g => g.kickoff > now && !/\btbd\b/i.test(`${g.teamA} ${g.teamB}`));
 }
 
+const weekTitle = w => typeof weekLabel === "function" ? weekLabel(w) : weekName(w);
+
 function updateSubmitButton(weekNum, page) {
   renderChampionLine(weekNum);
   const ctaBtn = document.getElementById("ctaBtn");
   if (picksOpen(weekNum)) {
     ctaBtn.style.display = "flex";
-    ctaBtn.innerHTML = `<span>Submit ${weekName(weekNum)} Picks &rarr;</span>`;
+    ctaBtn.innerHTML = `<span>Submit ${weekTitle(weekNum)} Picks &rarr;</span>`;
     ctaBtn.href = `${page}?week=${weekNum}`;
     // Signed out: sign in first, then on to the picks. Already entered:
     // the button is for changing them.
@@ -1588,11 +1590,11 @@ function updateSubmitButton(weekNum, page) {
         const account = await currentAccount();
         const me = account && account.name && account.name.toLowerCase();
         if (me && allWeekRows.some(r => !r.is_host && r.week_number === weekNum && (r.user_name || "").toLowerCase() === me)) {
-          ctaBtn.innerHTML = `<span>Change ${weekName(weekNum)} Picks &rarr;</span>`;
+          ctaBtn.innerHTML = `<span>Change ${weekTitle(weekNum)} Picks &rarr;</span>`;
         }
         return;
       }
-      ctaBtn.innerHTML = `<span>Sign In &amp; Submit ${weekName(weekNum)} Picks &rarr;</span>`;
+      ctaBtn.innerHTML = `<span>Sign In &amp; Submit ${weekTitle(weekNum)} Picks &rarr;</span>`;
       ctaBtn.href = signInUrl(`${page}?week=${weekNum}`);
     }).catch(() => {});
   } else {
@@ -2550,8 +2552,11 @@ async function submitBallot() {
     } catch (storageErr) {}
 
     await saveLockNote(true);
-    setStatus("var(--success)", `${weekName(targetWeek)} picks saved! Returning to Leaderboard...`);
-    setTimeout(() => { window.location.href = LEADERBOARD_PAGE; }, 1800);
+    // A page can send them on somewhere else (the SEC page: next week's bowls).
+    const onward = typeof afterSave === "function" ? afterSave() : null;
+    setStatus("var(--success)", onward ? `${weekTitle(targetWeek)} picks saved! Taking you to ${onward.title}...`
+      : `${weekTitle(targetWeek)} picks saved! Returning to Leaderboard...`);
+    setTimeout(() => { window.location.href = onward ? onward.url : LEADERBOARD_PAGE; }, 1800);
   } catch (err) {
     fail(`Error: ${err.message}`);
   }

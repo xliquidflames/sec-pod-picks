@@ -86,8 +86,8 @@ async function fetchEspnSchedule(week) {
 }
 
 async function initForm() {
-  document.getElementById("pageHeading").textContent = `${weekName(targetWeek).toUpperCase()} PICKS`;
-  document.getElementById("pageSubHeading").textContent = `Make your selections for ${weekName(targetWeek)}`;
+  document.getElementById("pageHeading").textContent = `${weekLabel(targetWeek).toUpperCase()} PICKS`;
+  document.getElementById("pageSubHeading").textContent = `Make your selections for ${weekLabel(targetWeek)}`;
 
   // Picks go in under the signed-in account's name.
   const account = await requireAccount();
@@ -106,6 +106,7 @@ async function initForm() {
     applySavedPicks(saved, currentSchedule, chooseTeam, toggleUserLock);
   }
   setupLockNote(account);
+  setupNextWeek();
   preloadDetails(currentSchedule.map(g => g.eventId));
   // The SEC Championship and bowls are a few games: details start open
   // (not under the bracket, which is long enough).
@@ -198,6 +199,50 @@ function renderForm() {
   });
 }
 
+// ---- Postseason: on to next week's bowls ----
+// The bowls run over several weeks. When next week has games this player
+// still picks (bowls, and Playoff games if they go week by week), a note
+// above the button says so, the button reads "Save & Go to Week 16", and
+// saving takes them there (afterSave, used by submitBallot in common.js).
+let nextWeekStop = null;
+function afterSave() { return nextWeekStop; }
+
+async function setupNextWeek() {
+  // Run again when they switch bracket / week by week: start over.
+  document.querySelectorAll(".next-week-note, .next-week-go").forEach(el => el.remove());
+  const submitBtn = document.getElementById("submitBtn");
+  if (submitBtn && nextWeekStop && submitBtn.dataset.baseLabel) {
+    submitBtn.dataset.label = submitBtn.dataset.baseLabel;
+    submitBtn.textContent = submitBtn.dataset.label;
+  }
+  nextWeekStop = null;
+  const next = targetWeek + 1;
+  if (targetWeek < RW || !WEEK_LONG_NAMES[next]) return;
+  const games = await fetchEspnSchedule(next);
+  const bracketed = bracket.mode === "edit" || bracket.mode === "view";
+  const cfp = new Set(cfpGames.map(g => String(g.eventId)));
+  const toPick = games.filter(g => !g.isFinal && !isTbdTeam(g.teamA) && !isTbdTeam(g.teamB) && !(bracketed && cfp.has(String(g.eventId))));
+  if (!toPick.length) return;
+  const n = toPick.length;
+  nextWeekStop = { url: `makepicks.html?week=${next}`, title: weekLabel(next) };
+  const carry = bracketed ? " Your bracket picks carry over on their own." : "";
+  const note = `<div class="next-week-note">&#128197; <strong>${escapeHtml(weekLabel(next))}</strong> has ${n} more game${n === 1 ? "" : "s"} to pick. After you save, you'll go straight there.${carry}</div>`;
+  const submit = document.getElementById("submitBtn");
+  if (submit && submit.style.display !== "none") {
+    submit.insertAdjacentHTML("beforebegin", note);
+    submit.dataset.baseLabel = submit.dataset.label || submit.textContent;
+    submit.dataset.label = `Save & Go to Week ${next} \u2192`;
+    submit.textContent = submit.dataset.label;
+    // "...and tap Update Picks" under it: name the button it really has.
+    const status = document.getElementById("statusAlert");
+    if (status) status.textContent = status.textContent.replace("tap Update Picks", `tap Save & Go to Week ${next}`);
+  } else {
+    // Nothing to pick this week (bracket's in): just the way there.
+    const nothing = document.querySelector(".bc-nothing");
+    if (nothing) nothing.insertAdjacentHTML("beforeend", `<a class="btn-submit next-week-go" href="${nextWeekStop.url}">Pick Week ${next}'s games &rarr;</a>`);
+  }
+}
+
 // "Details +" opens the game's details right inside its card, so picks
 // stay tappable while reading. Filled in the first time it's opened.
 function detailsLink(g) {
@@ -283,6 +328,7 @@ function switchBracketMode(mode) {
   refreshLockButtons(currentSchedule, currentLockMatchupKey, "Lock Of\nThe Week");
   if (typeof updateLockNoteFor === "function") updateLockNoteFor();
   setStatus("", "");
+  setupNextWeek();
 }
 
 function drawBracket() {

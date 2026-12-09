@@ -500,13 +500,36 @@ function renderSeasonClosest() {
     ${best.map(e => `<div class="season-closest-line">${line(e)}</div>`).join("")}`;
 }
 
+// Postseason: bowls run over several weeks, so the bottom of the Info Hub
+// says how many more games next week has, with a button to go there.
+async function showNextWeekStrip(weekNum) {
+  const card = document.getElementById("weekHostTitle").closest(".card");
+  let strip = document.getElementById("nextWeekStrip");
+  if (!strip) {
+    strip = document.createElement("div");
+    strip.id = "nextWeekStrip";
+    strip.className = "next-week-strip";
+    card.appendChild(strip);
+  }
+  strip.hidden = true;
+  const next = weekNum + 1;
+  if (weekNum < RW || !WEEK_LONG_NAMES[next]) return;
+  const games = await fetchEspnSchedule(next).catch(() => []);
+  if (activeWeek !== weekNum || !games.length) return;
+  const n = games.length;
+  strip.innerHTML = `<span>The bowls keep going: <strong>${n} more game${n === 1 ? "" : "s"}</strong> in ${escapeHtml(weekLabel(next))}.</span>
+    <button type="button" class="btn-ctrl" onclick="switchWeek(${next}); document.getElementById('mainWeekSelect').scrollIntoView({ behavior: 'smooth', block: 'center' })">See Week ${next} &rarr;</button>`;
+  strip.hidden = false;
+}
+
 async function switchWeek(weekNum) {
   activeWeek = weekNum;
 
   const dropdown = document.getElementById("mainWeekSelect");
   if (dropdown) { dropdown.value = weekNum; fitWeekPicker(); }
 
-  document.getElementById("weekHostTitle").textContent = `${weekName(weekNum)} Info Hub`;
+  document.getElementById("weekHostTitle").textContent = `${weekLabel(weekNum)} Info Hub`;
+  showNextWeekStrip(weekNum);
   // The SEC Championship: one game, so no rankings or byes, just the game.
   const solo = isTakeWeek(weekNum);
   document.getElementById("weekHostTitle").closest(".card").classList.toggle("solo-week", solo);

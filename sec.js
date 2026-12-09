@@ -9,6 +9,11 @@ const RW = REGULAR_WEEKS;
 const TOTAL_WEEKS = RW + 4;
 const WEEK_NUMS = Array.from({ length: TOTAL_WEEKS }, (_, i) => i + 1);
 const WEEK_NAMES = { [RW]: "SEC Championship", [RW + 1]: "Bowls & CFP Round 1", [RW + 2]: "CFP Quarterfinals", [RW + 3]: "CFP Semifinals", [RW + 4]: "CFP National Championship" };
+// The postseason weeks by number and what's in them, as the week picker
+// shows them: "Week 16: CFP Quarterfinals & Bowls". Used where people choose
+// a week (buttons, page titles), so it's clear the bowls run over several.
+const WEEK_LONG_NAMES = { [RW]: "SEC Championship", [RW + 1]: "CFP Round 1 & Bowls", [RW + 2]: "CFP Quarterfinals & Bowls", [RW + 3]: "CFP Semifinals", [RW + 4]: "CFP National Championship" };
+const weekLabel = w => WEEK_LONG_NAMES[w] ? `Week ${w}: ${WEEK_LONG_NAMES[w]}` : weekName(w);
 const WEEK_SHORT = { [RW]: "SECCG", [RW + 1]: "Bowls", [RW + 2]: "CFP QF", [RW + 3]: "CFP SF", [RW + 4]: "CFP Final" };
 const PICKS_TABLE = "picks";
 
