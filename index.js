@@ -501,7 +501,8 @@ function renderSeasonClosest() {
 }
 
 // Postseason: bowls run over several weeks, so the bottom of the Info Hub
-// says how many more games next week has, with a button to go there.
+// says how many more games next week has, with buttons to go there and
+// back to last week.
 async function showNextWeekStrip(weekNum) {
   const card = document.getElementById("weekHostTitle").closest(".card");
   let strip = document.getElementById("nextWeekStrip");
@@ -512,13 +513,17 @@ async function showNextWeekStrip(weekNum) {
     card.appendChild(strip);
   }
   strip.hidden = true;
-  const next = weekNum + 1;
-  if (weekNum < RW || !WEEK_LONG_NAMES[next]) return;
-  const games = await fetchEspnSchedule(next).catch(() => []);
-  if (activeWeek !== weekNum || !games.length) return;
+  if (weekNum < RW) return;
+  const next = weekNum + 1, prev = weekNum - 1;
+  const games = WEEK_LONG_NAMES[next] ? await fetchEspnSchedule(next).catch(() => []) : [];
+  if (activeWeek !== weekNum) return;
   const n = games.length;
-  strip.innerHTML = `<span>The bowls keep going: <strong>${n} more game${n === 1 ? "" : "s"}</strong> in ${escapeHtml(weekLabel(next))}.</span>
-    <button type="button" class="btn-ctrl" onclick="switchWeek(${next}); document.getElementById('mainWeekSelect').scrollIntoView({ behavior: 'smooth', block: 'center' })">See Week ${next} &rarr;</button>`;
+  const go = w => `switchWeek(${w}); document.getElementById('mainWeekSelect').scrollIntoView({ behavior: 'smooth', block: 'center' })`;
+  const back = weekNum > RW ? `<button type="button" class="btn-ctrl" onclick="${go(prev)}">&larr; Back to Week ${prev}</button>` : "";
+  const ahead = n ? `<button type="button" class="btn-ctrl" onclick="${go(next)}">See Week ${next} &rarr;</button>` : "";
+  if (!back && !ahead) return;
+  strip.innerHTML = `${n ? `<span><strong>${n} more game${n === 1 ? "" : "s"}</strong> in ${escapeHtml(weekLabel(next))}.</span>` : ""}
+    <div class="next-week-btns">${back}${ahead}</div>`;
   strip.hidden = false;
 }
 
