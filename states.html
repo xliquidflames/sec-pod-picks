@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name the 50 States</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000;
+    --panel: #141516;
+    --ink: #e8e6e1;
+    --muted: #8a877f;
+    --land: #232527;
+    --border: #a9acb0;
+    --p1: #2c5246;
+    --p2: #3c7f69;
+    --found: #4fb38f;
+    --missed: #d0604f;
+    --flash: #f0b94a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.4 Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: .02em; }
+  .sub { color: var(--muted); margin: 0 0 14px; font-style: italic; }
+
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .modes .lbl { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; width: 64px; }
+  .modes button { padding: 6px 12px; font-size: .95rem; }
+  .modes button.on { background: var(--ink); color: var(--bg); }
+
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 14px 0 12px;
+  }
+  #guess {
+    flex: 1 1 220px; font: inherit; font-size: 1.1rem;
+    padding: 10px 12px; border: 2px solid var(--ink); border-radius: 6px;
+    background: var(--panel); color: var(--ink); outline: none;
+  }
+  #guess:focus { border-color: var(--found); }
+  #guess:disabled { opacity: .5; }
+  button {
+    font: inherit; padding: 10px 14px; border-radius: 6px; cursor: pointer;
+    border: 2px solid var(--ink); background: transparent; color: var(--ink);
+  }
+  button:hover { background: var(--ink); color: var(--bg); }
+  .stats {
+    display: flex; gap: 18px; font-variant-numeric: tabular-nums;
+    font-size: 1.1rem; margin-left: auto;
+  }
+  .stats b { font-size: 1.3rem; }
+
+  #card {
+    display: none; flex-wrap: wrap; gap: 8px 22px; align-items: baseline;
+    background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px;
+  }
+  #cardNum { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: auto; }
+  .slot { color: var(--muted); }
+  .slot b { color: var(--ink); font-weight: normal; }
+  .slot b.ok { color: var(--found); }
+  .slot b.bad { color: var(--missed); }
+
+  .mapwrap { position: relative; }
+  svg { width: 100%; height: auto; display: block; }
+  .state {
+    fill: var(--land); stroke: var(--border); stroke-width: 1.3; stroke-linejoin: round;
+    vector-effect: non-scaling-stroke; transition: fill .4s;
+  }
+  .state.p1 { fill: var(--p1); }
+  .state.p2 { fill: var(--p2); }
+  .state.found { fill: var(--found); }
+  .state.missed { fill: var(--missed); }
+  .state.flash, .state.current { fill: var(--flash); }
+  .state.current { stroke: #fff; stroke-width: 2; }
+
+  #tip {
+    position: absolute; pointer-events: none; display: none;
+    background: var(--ink); color: var(--bg); padding: 4px 8px;
+    border-radius: 4px; font-size: .9rem; white-space: nowrap;
+    transform: translate(-50%, -130%);
+  }
+  #toast {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: var(--found); color: #000; padding: 6px 14px; border-radius: 20px;
+    font-size: 1rem; opacity: 0; transition: opacity .3s; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+  #toast.dupe { background: #3a3b3e; color: var(--ink); }
+
+  #status { color: var(--muted); text-align: center; padding: 40px 0; }
+  #msg { min-height: 1.6em; margin: 10px 0; font-size: 1.1rem; }
+
+  .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px; }
+  .lists h2 { font-size: 1rem; margin: 0 0 6px; color: var(--muted); font-weight: normal; text-transform: uppercase; letter-spacing: .08em; }
+  .lists ul { list-style: none; margin: 0; padding: 0; font-size: .95rem; }
+  #saveBox {
+    display: none; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px;
+  }
+  #saveName {
+    flex: 1 1 160px; font: inherit; padding: 8px 10px; border: 2px solid var(--ink);
+    border-radius: 6px; background: var(--bg); color: var(--ink); outline: none;
+  }
+  #saveStatus { color: var(--muted); }
+  #boardWrap { margin-top: 24px; }
+  #boardWrap h2 { font-size: 1rem; margin: 0 0 6px; color: var(--muted); font-weight: normal; text-transform: uppercase; letter-spacing: .08em; }
+  #boardMode { text-transform: none; letter-spacing: 0; }
+  #board { margin: 0; padding-left: 1.6em; font-variant-numeric: tabular-nums; }
+  #board li { padding: 2px 0; }
+  #board .meta { color: var(--muted); }
+  #boardEmpty { color: var(--muted); font-style: italic; }
+  #missedWrap { display: none; }
+  #missedList li { color: var(--missed); }
+  @media (max-width: 600px) {
+    .stats { margin-left: 0; width: 100%; justify-content: space-between; }
+    .lists { grid-template-columns: 1fr; }
+    .modes .lbl { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Name the 50 States</h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="modes" id="plays">
+    <span class="lbl">Play</span>
+    <button type="button" data-play="map">Full map</button>
+    <button type="button" data-play="flash">Flash cards</button>
+  </div>
+  <div class="modes" id="modes">
+    <span class="lbl">Answer</span>
+    <button type="button" data-mode="states">States</button>
+    <button type="button" data-mode="capitals">Capitals</button>
+    <button type="button" data-mode="abbr">Abbreviations</button>
+    <button type="button" data-mode="all">All 3</button>
+  </div>
+
+  <div class="bar">
+    <input id="guess" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" disabled>
+    <button id="giveup" type="button">Give up</button>
+    <button id="reset" type="button">Restart</button>
+    <div class="stats">
+      <span><b id="count">0</b> / 50</span>
+      <span id="timer">0:00</span>
+    </div>
+  </div>
+
+  <div id="card">
+    <span id="cardNum"></span>
+    <span class="slot" data-part="n">Name: <b>?</b></span>
+    <span class="slot" data-part="c">Capital: <b>?</b></span>
+    <span class="slot" data-part="a">Abbr: <b>?</b></span>
+  </div>
+
+  <div class="mapwrap">
+    <div id="status">Loading map…</div>
+    <svg id="map" viewBox="0 0 975 610" aria-label="Map of the United States"></svg>
+    <div id="tip"></div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="msg"></div>
+
+  <div id="saveBox">
+    <input id="saveName" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+    <button id="saveBtn" type="button">Save score</button>
+    <span id="saveStatus"></span>
+  </div>
+
+  <div class="lists">
+    <div>
+      <h2>Found</h2>
+      <ul id="foundList"></ul>
+    </div>
+    <div id="missedWrap">
+      <h2>Missed</h2>
+      <ul id="missedList"></ul>
+    </div>
+  </div>
+
+  <div id="boardWrap">
+    <h2>High scores · <span id="boardMode"></span></h2>
+    <ol id="board"></ol>
+    <div id="boardEmpty">Loading…</div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+(() => {
+  const MAP_URL = "https://cdn.jsdelivr.net/npm/us-atlas@3/states-albers-10m.json";
+  const TOTAL = 50;
+  const FULL = [0, 0, 975, 610];
+  const SCORES_URL = "https://script.google.com/macros/s/AKfycbyNJD38TR_3rb-W-W2RkcSqpx3A5JJXF7RfgQ3lRSTNx6Di-zDWlMHNs8-xtATfeLRyWw/exec";
+
+  // name: [abbreviation, capital, ...alternate capital spellings]
+  const DATA = {
+    "Alabama": ["AL", "Montgomery"], "Alaska": ["AK", "Juneau"],
+    "Arizona": ["AZ", "Phoenix"], "Arkansas": ["AR", "Little Rock"],
+    "California": ["CA", "Sacramento"], "Colorado": ["CO", "Denver"],
+    "Connecticut": ["CT", "Hartford"], "Delaware": ["DE", "Dover"],
+    "Florida": ["FL", "Tallahassee"], "Georgia": ["GA", "Atlanta"],
+    "Hawaii": ["HI", "Honolulu"], "Idaho": ["ID", "Boise"],
+    "Illinois": ["IL", "Springfield"], "Indiana": ["IN", "Indianapolis"],
+    "Iowa": ["IA", "Des Moines"], "Kansas": ["KS", "Topeka"],
+    "Kentucky": ["KY", "Frankfort"], "Louisiana": ["LA", "Baton Rouge"],
+    "Maine": ["ME", "Augusta"], "Maryland": ["MD", "Annapolis"],
+    "Massachusetts": ["MA", "Boston"], "Michigan": ["MI", "Lansing"],
+    "Minnesota": ["MN", "Saint Paul", "St Paul"], "Mississippi": ["MS", "Jackson"],
+    "Missouri": ["MO", "Jefferson City"], "Montana": ["MT", "Helena"],
+    "Nebraska": ["NE", "Lincoln"], "Nevada": ["NV", "Carson City"],
+    "New Hampshire": ["NH", "Concord"], "New Jersey": ["NJ", "Trenton"],
+    "New Mexico": ["NM", "Santa Fe"], "New York": ["NY", "Albany"],
+    "North Carolina": ["NC", "Raleigh"], "North Dakota": ["ND", "Bismarck"],
+    "Ohio": ["OH", "Columbus"], "Oklahoma": ["OK", "Oklahoma City"],
+    "Oregon": ["OR", "Salem"], "Pennsylvania": ["PA", "Harrisburg"],
+    "Rhode Island": ["RI", "Providence"], "South Carolina": ["SC", "Columbia"],
+    "South Dakota": ["SD", "Pierre"], "Tennessee": ["TN", "Nashville"],
+    "Texas": ["TX", "Austin"], "Utah": ["UT", "Salt Lake City"],
+    "Vermont": ["VT", "Montpelier"], "Virginia": ["VA", "Richmond"],
+    "Washington": ["WA", "Olympia"], "West Virginia": ["WV", "Charleston"],
+    "Wisconsin": ["WI", "Madison"], "Wyoming": ["WY", "Cheyenne"]
+  };
+
+  // parts: n = name, c = capital, a = abbreviation
+  // auto: accept as you type. "All 3" waits for Enter, since "IN" or "Indiana"
+  // would otherwise fire while you're still typing "Indianapolis".
+  const MODES = {
+    states:   { parts: ["n"], auto: true,  sub: "Type a state. It fills in when you get it right.", ph: "Type a state…" },
+    capitals: { parts: ["c"], auto: true,  sub: "Type a capital. Its state fills in.", ph: "Type a capital…" },
+    abbr:     { parts: ["a"], auto: true,  sub: "Type a two-letter abbreviation. Its state fills in.", ph: "Type an abbreviation…" },
+    all:      { parts: ["n", "c", "a"], auto: false, sub: "Name, capital, and abbreviation — all three to complete a state. Press Enter after each.", ph: "State, capital, or abbreviation, then Enter" }
+  };
+  const PART_LABEL = { n: "name", c: "capital", a: "abbreviation" };
+
+  const $ = id => document.getElementById(id);
+  const svg = $("map"), input = $("guess"), tip = $("tip"), toast = $("toast");
+  const norm = s => s.toLowerCase().replace(/[^a-z]/g, "");
+
+  const states = [];                       // { name, ab, cap, el, got:Set }
+  const lookup = { n: new Map(), c: new Map(), a: new Map() };
+  let mode = "states", play = "map";
+  let done = 0, startTime = null, tick = null, over = false, toastTimer = null;
+  let deck = [], cardIdx = 0, cur = null, locked = false, gameId = 0;
+
+  // --- Drawing: the atlas is pre-projected, so coordinates map straight to SVG ---
+  const ring = r => "M" + r.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "Z";
+  const pathFor = g =>
+    g.type === "Polygon" ? g.coordinates.map(ring).join("")
+  : g.type === "MultiPolygon" ? g.coordinates.map(poly => poly.map(ring).join("")).join("")
+  : "";
+
+  function draw(topology) {
+    const fc = topojson.feature(topology, topology.objects.states);
+    const NS = "http://www.w3.org/2000/svg";
+    for (const f of fc.features) {
+      const name = f.properties.name;
+      const el = document.createElementNS(NS, "path");
+      el.setAttribute("d", pathFor(f.geometry));
+      el.setAttribute("class", "state");
+      svg.appendChild(el);
+      const d = DATA[name];
+      if (!d) continue;                    // DC is drawn but not scored
+      const st = { name, ab: d[0], cap: d[1], el, got: new Set() };
+      el.dataset.idx = states.length;
+      states.push(st);
+      lookup.n.set(norm(name), st);
+      lookup.a.set(norm(d[0]), st);
+      d.slice(1).forEach(c => lookup.c.set(norm(c), st));
+    }
+    $("status").remove();
+    reset();
+  }
+
+  // --- Zoom (flash cards) ---
+  let view = FULL.slice(), zoomAnim = null;
+  function setView(v) { view = v; svg.setAttribute("viewBox", v.map(n => n.toFixed(1)).join(" ")); }
+  function zoomTo(el, instant) {
+    let target = FULL;
+    if (el) {
+      const b = el.getBBox(), aspect = FULL[3] / FULL[2];
+      let w = Math.max(b.width * 2.2, 240), h = Math.max(b.height * 2.2, 240 * aspect);
+      if (h / w > aspect) w = h / aspect; else h = w * aspect;
+      target = [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h];
+    }
+    cancelAnimationFrame(zoomAnim);
+    if (instant) { setView(target.slice()); return; }
+    const from = view.slice(), t0 = performance.now(), dur = 500;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setView(from.map((v, i) => v + (target[i] - v) * e));
+      if (t < 1) zoomAnim = requestAnimationFrame(step);
+    };
+    zoomAnim = requestAnimationFrame(step);
+  }
+
+  // --- Clock ---
+  const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function startClock() {
+    if (startTime) return;
+    startTime = Date.now();
+    tick = setInterval(() => { $("timer").textContent = fmt(Date.now() - startTime); }, 250);
+  }
+  function stopClock() { clearInterval(tick); tick = null; }
+
+  // --- UI helpers ---
+  function showToast(text, dupe) {
+    toast.textContent = text;
+    toast.classList.toggle("dupe", !!dupe);
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1300);
+  }
+  function label(st) {
+    const p = MODES[mode].parts;
+    if (p.length === 3) return st.name + " · " + st.cap + " · " + st.ab;
+    if (p[0] === "c") return st.cap + " — " + st.name;
+    if (p[0] === "a") return st.ab + " — " + st.name;
+    return st.name;
+  }
+  function addToList(listId, text) {
+    const ul = $(listId), li = document.createElement("li");
+    li.textContent = text;
+    ul.appendChild(li);
+    [...ul.children].sort((a, b) => a.textContent.localeCompare(b.textContent)).forEach(i => ul.appendChild(i));
+  }
+  const answerFor = (st, p) => p === "n" ? st.name : p === "c" ? st.cap : st.ab;
+  function slot(p) { return document.querySelector('.slot[data-part="' + p + '"] b'); }
+  function later(fn, ms) { const id = gameId; setTimeout(() => { if (id === gameId) fn(); }, ms); }
+
+  // --- Full-map game ---
+  function checkMap(key, enter) {
+    const m = MODES[mode];
+    let st = null, part = null;
+    for (const p of m.parts) {
+      if (lookup[p].has(key)) { st = lookup[p].get(key); part = p; break; }
+    }
+    if (!st) { if (enter) showToast("Not a match", true); return; }
+
+    input.value = "";
+    if (st.got.has(part)) { showToast(st.name + " — already got the " + PART_LABEL[part], true); return; }
+    st.got.add(part);
+    const n = st.got.size;
+
+    if (n === m.parts.length) {
+      st.el.classList.remove("p1", "p2");
+      st.el.classList.add("flash");
+      later(() => { st.el.classList.remove("flash"); st.el.classList.add("found"); }, 350);
+      done++;
+      $("count").textContent = done;
+      addToList("foundList", label(st));
+      showToast(label(st));
+      if (done === TOTAL) win();
+    } else {
+      st.el.classList.remove("p1", "p2");
+      st.el.classList.add("p" + n);
+      showToast(st.name + ": " + PART_LABEL[part] + " ✓ (" + n + "/3)");
+    }
+  }
+
+  // --- Flash cards ---
+  function showCard() {
+    cur = deck[cardIdx];
+    cur.el.classList.add("current");
+    svg.appendChild(cur.el);               // on top, so its outline isn't hidden by neighbors
+    zoomTo(cur.el);
+    $("cardNum").textContent = "Card " + (cardIdx + 1) + " of " + TOTAL;
+    for (const p of ["n", "c", "a"]) { const b = slot(p); b.textContent = "?"; b.className = ""; }
+    locked = false;
+    input.value = "";
+  }
+  function nextCard() {
+    cur.el.classList.remove("current");
+    cardIdx++;
+    if (cardIdx >= TOTAL) finishFlash(); else showCard();
+  }
+  function checkFlash(key, enter) {
+    const m = MODES[mode];
+    const part = m.parts.find(p => lookup[p].get(key) === cur);
+    if (!part) { if (enter) { showToast("Not it", true); input.value = ""; } return; }
+
+    input.value = "";
+    if (cur.got.has(part)) { showToast("Already got the " + PART_LABEL[part], true); return; }
+    cur.got.add(part);
+    const b = slot(part); b.textContent = answerFor(cur, part); b.className = "ok";
+
+    if (cur.got.size === m.parts.length) {
+      locked = true;
+      cur.el.classList.remove("current");
+      cur.el.classList.add("found");
+      done++;
+      $("count").textContent = done;
+      addToList("foundList", label(cur));
+      showToast(label(cur));
+      later(nextCard, 700);
+    } else {
+      showToast(PART_LABEL[part] + " ✓ (" + cur.got.size + "/3)");
+    }
+  }
+  function reveal() {
+    if (over || locked || !cur) return;
+    startClock();
+    locked = true;
+    for (const p of MODES[mode].parts) {
+      if (!cur.got.has(p)) { const b = slot(p); b.textContent = answerFor(cur, p); b.className = "bad"; }
+    }
+    cur.el.classList.remove("current");
+    cur.el.classList.add("missed");
+    $("missedWrap").style.display = "block";
+    addToList("missedList", label(cur));
+    later(nextCard, 1800);
+  }
+  function finishFlash() {
+    const ms = startTime ? Date.now() - startTime : 0;
+    over = true; stopClock();
+    gameOver(done, ms);
+    cur = null;
+    input.disabled = true;
+    zoomTo(null);
+    $("cardNum").textContent = "Done";
+    $("msg").textContent = "You got " + done + " of 50" + (startTime ? " in " + fmt(Date.now() - startTime) : "") + ".";
+  }
+
+  // --- High scores (Google Sheet via Apps Script) ---
+  const MODE_NAMES = { states: "States", capitals: "Capitals", abbr: "Abbreviations", all: "All 3" };
+  const boardKey = () => (play === "flash" ? "Flash cards" : "Full map") + " · " + MODE_NAMES[mode];
+  let pending = null, boardReq = 0;
+
+  function gameOver(score, ms) {
+    if (score < 1) return;
+    pending = { mode: boardKey(), score, time: Math.round(ms / 1000) };
+    try { $("saveName").value = localStorage.getItem("states-name") || ""; } catch (e) {}
+    $("saveStatus").textContent = "";
+    $("saveBtn").disabled = false;
+    $("saveBox").style.display = "flex";
+  }
+
+  function saveScore() {
+    const name = $("saveName").value.trim();
+    if (!pending) return;
+    if (!name) { $("saveStatus").textContent = "Enter a name first."; return; }
+    try { localStorage.setItem("states-name", name); } catch (e) {}
+    $("saveBtn").disabled = true;
+    $("saveStatus").textContent = "Saving…";
+    const body = JSON.stringify({ name, ...pending });
+    pending = null;
+    fetch(SCORES_URL, { method: "POST", mode: "no-cors", body })
+      .then(() => { $("saveStatus").textContent = "Saved."; loadBoard(); })
+      .catch(() => { $("saveStatus").textContent = "Couldn't save. Check your connection."; $("saveBtn").disabled = false; });
+  }
+
+  function loadBoard() {
+    const key = boardKey(), req = ++boardReq;
+    $("boardMode").textContent = key;
+    fetch(SCORES_URL)
+      .then(r => r.json())
+      .then(rows => {
+        if (req !== boardReq) return;     // mode changed while loading
+        const top = rows.slice(1)
+          .filter(r => r[2] === key)
+          .sort((a, b) => b[3] - a[3] || a[4] - b[4])
+          .slice(0, 10);
+        const ol = $("board");
+        ol.innerHTML = "";
+        for (const r of top) {
+          const li = document.createElement("li");
+          li.append(r[1] + " ");
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = "— " + r[3] + "/50 · " + fmt(r[4] * 1000);
+          li.appendChild(meta);
+          ol.appendChild(li);
+        }
+        $("boardEmpty").textContent = top.length ? "" : "No scores yet.";
+      })
+      .catch(() => { if (req === boardReq) $("boardEmpty").textContent = "Couldn't load scores."; });
+  }
+
+  // --- Shared ---
+  function check(enter) {
+    if (over || locked) return;
+    const key = norm(input.value);
+    if (!key) return;
+    startClock();
+    if (!MODES[mode].auto && !enter) return;
+    if (play === "flash") checkFlash(key, enter); else checkMap(key, enter);
+  }
+
+  function win() {
+    over = true; stopClock();
+    const ms = Date.now() - startTime, key = "states-best-" + mode;
+    let best = null;
+    try {
+      best = Number(localStorage.getItem(key)) || null;
+      if (!best || ms < best) { localStorage.setItem(key, ms); best = ms; }
+    } catch (e) {}
+    input.disabled = true;
+    $("msg").textContent = "All 50 in " + fmt(ms) + "." + (best ? "  Best: " + fmt(best) : "");
+    gameOver(done, ms);
+  }
+
+  function giveUp() {
+    if (play === "flash") { reveal(); input.focus(); return; }
+    if (over || !states.length) return;
+    over = true; stopClock();
+    input.disabled = true;
+    $("missedWrap").style.display = "block";
+    for (const st of states) {
+      if (st.got.size < MODES[mode].parts.length) {
+        st.el.classList.remove("p1", "p2");
+        st.el.classList.add("missed");
+        addToList("missedList", label(st));
+      }
+    }
+    $("msg").textContent = "You got " + done + " of 50.";
+    gameOver(done, startTime ? Date.now() - startTime : 0);
+  }
+
+  function updateLabels() {
+    const m = MODES[mode];
+    if (play === "flash") {
+      const what = m.parts.map(p => PART_LABEL[p]);
+      const list = what.length === 3 ? "name, capital, and abbreviation" : what[0];
+      $("sub").textContent = "Give the highlighted state's " + list + "." + (m.auto ? "" : " Press Enter after each.") + " Reveal skips it.";
+      input.placeholder = "Highlighted state's " + list + "…";
+    } else {
+      $("sub").textContent = m.sub;
+      input.placeholder = m.ph;
+    }
+    input.maxLength = mode === "abbr" ? 2 : 40;
+    $("giveup").textContent = play === "flash" ? "Reveal" : "Give up";
+    $("card").style.display = play === "flash" ? "flex" : "none";
+    document.querySelectorAll(".slot").forEach(s => s.style.display = m.parts.includes(s.dataset.part) ? "" : "none");
+    document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+    document.querySelectorAll("#plays button").forEach(b => b.classList.toggle("on", b.dataset.play === play));
+  }
+
+  function reset() {
+    gameId++;
+    stopClock();
+    done = 0; startTime = null; over = false; locked = false; cur = null;
+    $("timer").textContent = "0:00";
+    $("count").textContent = "0";
+    $("msg").textContent = "";
+    $("foundList").innerHTML = "";
+    $("missedList").innerHTML = "";
+    $("missedWrap").style.display = "none";
+    $("saveBox").style.display = "none";
+    pending = null;
+    for (const st of states) { st.got.clear(); st.el.classList.remove("found", "missed", "flash", "current", "p1", "p2"); }
+    updateLabels();
+    loadBoard();
+    zoomTo(null, true);
+    if (!states.length) return;
+    input.disabled = false;
+    input.value = "";
+    if (play === "flash") {
+      deck = states.slice();
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      cardIdx = 0;
+      showCard();
+    }
+    input.focus();
+  }
+
+  function switchTo(fn) {
+    if (startTime && !over && !confirm("Switch and lose this game?")) return;
+    fn();
+    reset();
+  }
+
+  // Tooltip only for revealed states — no peeking
+  svg.addEventListener("mousemove", e => {
+    const t = e.target;
+    if (t.classList && (t.classList.contains("found") || t.classList.contains("missed"))) {
+      const st = states[t.dataset.idx], box = svg.parentElement.getBoundingClientRect();
+      tip.textContent = st.name + " · " + st.cap + " · " + st.ab;
+      tip.style.left = (e.clientX - box.left) + "px";
+      tip.style.top = (e.clientY - box.top) + "px";
+      tip.style.display = "block";
+    } else tip.style.display = "none";
+  });
+  svg.addEventListener("mouseleave", () => tip.style.display = "none");
+
+  input.addEventListener("input", () => check(false));
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); check(true); } });
+  $("giveup").addEventListener("click", giveUp);
+  $("reset").addEventListener("click", reset);
+  $("saveBtn").addEventListener("click", saveScore);
+  $("saveName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveScore(); } });
+  $("modes").addEventListener("click", e => {
+    const m = e.target.dataset && e.target.dataset.mode;
+    if (m && m !== mode) switchTo(() => { mode = m; });
+  });
+  $("plays").addEventListener("click", e => {
+    const p = e.target.dataset && e.target.dataset.play;
+    if (p && p !== play) switchTo(() => { play = p; });
+  });
+
+  updateLabels();
+
+  fetch(MAP_URL)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(draw)
+    .catch(() => { $("status").textContent = "Couldn't load the map. Check your connection and reload."; });
+})();
+</script>
+</body>
+</html>
