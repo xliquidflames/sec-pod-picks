@@ -826,10 +826,6 @@ function renderHostGrid(games, hostRows, cousinRows, isLockActiveThisWeek) {
   preloadDetails(games.map(g => g.eventId));
   // The SEC Championship is one game: its details start open.
   if (oneGame) toggleAllInlineDetails(true);
-  // The projected bracket only until the Playoff starts; then the Playoffs
-  // tab shows the real one.
-  const bracketTab = document.querySelector('.rank-tab[data-tab="bracket"]');
-  if (bracketTab) playoffStarted().then(started => { bracketTab.hidden = started; }).catch(() => {});
 }
 
 // Each cousin's season so far: record by week, Lock of the Week record,
@@ -1231,9 +1227,5 @@ function getWeekWindows() {
 // last kickoff if ESPN hasn't marked them all final by then.
 startLeaderboard(lastKickoff => nextDayStart(lastKickoff), true);
 
-// The Bracket tab starts open; once the Playoff starts (Bracket hidden),
-// the Playoffs tab, which then shows the real bracket.
+// The Bracket tab starts open.
 showRankTab("bracket");
-playoffStarted().then(started => {
-  if (started && openRankTab === "bracket") showRankTab("cfp");
-}).catch(() => {});

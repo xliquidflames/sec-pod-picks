@@ -922,7 +922,8 @@ async function renderCfpRankings(body) {
 
 // The 12-team bracket's grid, from the seeds, with each Playoff game ESPN
 // has played: winners move on, losers dim. label "seed" shows each team's
-// seed; "score" shows its score once its game has kicked off.
+// seed; "score" its score once its game has kicked off; "auto" the seed
+// until the game kicks off, then the score.
 function bracketCells(bracket, label) {
   const seedTeam = n => bracket.seeds[n - 1];
   const seedOf = t => bracket.seeds.findIndex(x => x.id === t.id) + 1;
@@ -934,11 +935,11 @@ function bracketCells(bracket, label) {
       const s = g && g.started && t ? g.sides.find(x => x.id === t.id) : null;
       return s && !isNaN(s.score) ? s.score : "";
     };
-    return { a, b, winner, score };
+    return { a, b, winner, score, started: !!(g && g.started) };
   };
   const slot = (team, seed, game) => team
     ? `<div class="bk-team ${isSecTeam(team.name) ? "sec" : ""} ${game && game.winner && game.winner !== team ? "bk-lost" : ""}" title="${escapeHtml(team.name)}${team.rank ? ` · #${team.rank} in the rankings` : ""}${team.record ? ` · ${team.record}` : ""}">
-        <span class="bk-seed">${label === "score" && game ? escapeHtml(String(game.score(team))) : (seed || "")}</span>
+        <span class="bk-seed">${game && (label === "score" || (label === "auto" && game.started)) ? escapeHtml(String(game.score(team))) : (seed || "")}</span>
         ${team.logo ? `<img src="${team.logo}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="bk-logo-gap"></span>`}
         <span class="bk-name">${shortenPickDisplay(team.name)}</span>
       </div>`
@@ -985,6 +986,7 @@ async function renderSeededBracket(body, bracket, label) {
 // until the Playoff starts; then the Playoffs tab shows the real one).
 async function renderProjectedBracket(body) {
   body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
+  if (SEASON.past) return renderActualBracket(body);
   let bracket;
   try {
     bracket = await projectBracket();
@@ -998,23 +1000,17 @@ async function renderProjectedBracket(body) {
   }
 
   await loadPostseason().catch(() => null);
-  const { cells, slot } = bracketCells(bracket, "seed");
+  const { cells } = bracketCells(bracket, "auto");
 
-  // Everyone else in the committee's top 25, under the bracket: the same
-  // rank-and-logo boxes as the bracket, left to right.
-  const rest = bracket.ranked.filter(t => !bracket.seeds.includes(t))
-    .map(t => `<div class="bk-game">${slot(t, t.rank)}</div>`).join("");
-
+  // Once the field is set, just the bracket. Before, what it's projected from.
   body.innerHTML = `
-    <div class="rankings-caption">${bracket.official ? "The official Playoff bracket, as seeded on Selection Day." : "If the playoffs were today, this is probably what the bracket would be."}</div>
+    ${bracket.official ? "" : `<div class="rankings-caption">If the playoffs were today, this is probably what the bracket would be.</div>`}
     ${bracket.official && typeof openBracketChallenge === "function" ? `<button type="button" class="btn-ctrl bk-challenge" onclick="openBracketChallenge()">&#127942; CFP Bracket Challenge &rarr;</button>` : ""}
-    <div class="cfp-selection">${escapeHtml(await cfpLine())}</div>
+    ${bracket.official ? "" : `<div class="cfp-selection">${escapeHtml(await cfpLine())}</div>`}
     <div class="bk-scroll bk-logos">
       <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
       <div class="bk-grid">${cells.join("")}</div>
-    </div>
-    ${rest ? `<div class="hub-sub-title bk-rest-title">Rest of the Top 25</div>
-    <div class="bk-logos rank-tiles">${rest}</div>` : ""}`;
+    </div>`;
 }
 
 // A past season's Playoff as it was played, from ESPN's Playoff games:
