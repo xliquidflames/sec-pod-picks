@@ -125,7 +125,8 @@ function loadPostseason() {
       }));
       return {
         eventId: String(ev.id), week: cfpWeek(ev), kickoff: dateOf(ev), sides,
-        done: !!(comp.status && comp.status.type && comp.status.type.completed)
+        done: !!(comp.status && comp.status.type && comp.status.type.completed),
+        started: !!(comp.status && comp.status.type && comp.status.type.state && comp.status.type.state !== "pre")
       };
     });
     return { byWeek, currentTime };
@@ -879,7 +880,15 @@ async function cfpLine() {
 // TV graphic, until the Playoff starts; then the real bracket.
 async function renderCfpRankings(body) {
   body.innerHTML = `<div class="team-sched-note">Loading...</div>`;
-  if (await playoffStarted().catch(() => false)) return renderActualBracket(body);
+  if (await playoffStarted().catch(() => false)) {
+    // This season: the seeded bracket with each game's score. A past season
+    // (no seedings in ESPN's feed by then): the games as ESPN lists them.
+    if (!SEASON.past) {
+      const bracket = await projectBracket().catch(() => null);
+      if (bracket && bracket.official && bracket.seeds.length >= 12) return renderSeededBracket(body, bracket, "score");
+    }
+    return renderActualBracket(body);
+  }
   let poll, colors;
   try {
     [poll, colors] = await Promise.all([loadCfpPoll(), loadFbsColors()]);
@@ -911,6 +920,67 @@ async function renderCfpRankings(body) {
     <div class="cfp-grid">${tiles}</div>`;
 }
 
+// The 12-team bracket's grid, from the seeds, with each Playoff game ESPN
+// has played: winners move on, losers dim. label "seed" shows each team's
+// seed; "score" shows its score once its game has kicked off.
+function bracketCells(bracket, label) {
+  const seedTeam = n => bracket.seeds[n - 1];
+  const seedOf = t => bracket.seeds.findIndex(x => x.id === t.id) + 1;
+  const play = (a, b) => {
+    const g = a && b ? cfpGames.find(x => x.sides.some(s => s.id === a.id) && x.sides.some(s => s.id === b.id)) : null;
+    const won = g && g.done ? g.sides.find(s => s.won) : null;
+    const winner = won ? (won.id === a.id ? a : b) : null;
+    const score = t => {
+      const s = g && g.started && t ? g.sides.find(x => x.id === t.id) : null;
+      return s && !isNaN(s.score) ? s.score : "";
+    };
+    return { a, b, winner, score };
+  };
+  const slot = (team, seed, game) => team
+    ? `<div class="bk-team ${isSecTeam(team.name) ? "sec" : ""} ${game && game.winner && game.winner !== team ? "bk-lost" : ""}" title="${escapeHtml(team.name)}${team.rank ? ` · #${team.rank} in the rankings` : ""}${team.record ? ` · ${team.record}` : ""}">
+        <span class="bk-seed">${label === "score" && game ? escapeHtml(String(game.score(team))) : (seed || "")}</span>
+        ${team.logo ? `<img src="${team.logo}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="bk-logo-gap"></span>`}
+        <span class="bk-name">${shortenPickDisplay(team.name)}</span>
+      </div>`
+    : `<div class="bk-team empty"><span class="bk-seed"></span><span class="bk-name"></span></div>`;
+  const game = g => `<div class="bk-game">${slot(g.a, g.a && seedOf(g.a), g)}${slot(g.b, g.b && seedOf(g.b), g)}</div>`;
+
+  // Grid rows: each quarter of the bracket takes 2 rows; semis span 4, the final 8.
+  const cells = [];
+  const qfs = BRACKET_PODS.map(([bye, hi, lo], i) => {
+    const r1 = play(seedTeam(lo), seedTeam(hi));
+    const qf = play(r1.winner, seedTeam(bye));
+    const row = `grid-row: ${i * 2 + 1} / span 2;`;
+    cells.push(`<div class="bk-cell bk-r1" style="${row}">${game(r1)}</div>`);
+    cells.push(`<div class="bk-cell bk-link" style="grid-column: 2; ${row}"><span class="bk-stub"></span></div>`);
+    cells.push(`<div class="bk-cell bk-qf" style="${row}">${game(qf)}</div>`);
+    return qf;
+  });
+  const sfs = [0, 1].map(i => {
+    const sf = play(qfs[i * 2].winner, qfs[i * 2 + 1].winner);
+    const row = `grid-row: ${i * 4 + 1} / span 4;`;
+    cells.push(`<div class="bk-cell bk-link" style="grid-column: 4; ${row}"><span class="bk-join"></span></div>`);
+    cells.push(`<div class="bk-cell bk-sf" style="${row}">${game(sf)}</div>`);
+    return sf;
+  });
+  cells.push(`<div class="bk-cell bk-link" style="grid-column: 6; grid-row: 1 / span 8;"><span class="bk-join"></span></div>`);
+  cells.push(`<div class="bk-cell bk-final" style="grid-row: 1 / span 8;"><div class="bk-trophy">&#127942;</div>${game(play(sfs[0].winner, sfs[1].winner))}</div>`);
+  return { cells, slot };
+}
+
+// The Playoffs tab once the Playoff starts: the seeded bracket with scores.
+async function renderSeededBracket(body, bracket, label) {
+  await loadPostseason().catch(() => null);
+  const { cells } = bracketCells(bracket, label);
+  body.innerHTML = `
+    <div class="rankings-caption">The ${SEASON.football} College Football Playoff, with each game's score</div>
+    ${typeof openBracketChallenge === "function" ? `<button type="button" class="btn-ctrl bk-challenge" onclick="openBracketChallenge()">&#127942; CFP Bracket Challenge standings &rarr;</button>` : ""}
+    <div class="bk-scroll bk-logos">
+      <div class="bk-heads"><span>Round 1</span><span></span><span>Quarters</span><span></span><span>Semis</span><span></span><span>Final</span></div>
+      <div class="bk-grid">${cells.join("")}</div>
+    </div>`;
+}
+
 // The projected bracket from the committee's rankings (the Bracket tab,
 // until the Playoff starts; then the Playoffs tab shows the real one).
 async function renderProjectedBracket(body) {
@@ -927,31 +997,8 @@ async function renderProjectedBracket(body) {
     return;
   }
 
-  const seedTeam = n => bracket.seeds[n - 1];
-  const slot = (team, seed) => team
-    ? `<div class="bk-team ${isSecTeam(team.name) ? "sec" : ""}" title="${escapeHtml(team.name)}${team.rank ? ` · #${team.rank} in the rankings` : ""}${team.record ? ` · ${team.record}` : ""}">
-        <span class="bk-seed">${seed}</span>
-        ${team.logo ? `<img src="${team.logo}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="bk-logo-gap"></span>`}
-        <span class="bk-name">${shortenPickDisplay(team.name)}</span>
-      </div>`
-    : `<div class="bk-team empty"><span class="bk-seed"></span><span class="bk-name"></span></div>`;
-  const game = (top, bottom) => `<div class="bk-game">${top}${bottom}</div>`;
-
-  // Grid rows: each quarter of the bracket takes 2 rows; semis span 4, the final 8.
-  const cells = [];
-  BRACKET_PODS.forEach(([bye, hi, lo], i) => {
-    const row = `grid-row: ${i * 2 + 1} / span 2;`;
-    cells.push(`<div class="bk-cell bk-r1" style="${row}">${game(slot(seedTeam(lo), lo), slot(seedTeam(hi), hi))}</div>`);
-    cells.push(`<div class="bk-cell bk-link" style="grid-column: 2; ${row}"><span class="bk-stub"></span></div>`);
-    cells.push(`<div class="bk-cell bk-qf" style="${row}">${game(slot(null), slot(seedTeam(bye), bye))}</div>`);
-  });
-  [0, 1].forEach(i => {
-    const row = `grid-row: ${i * 4 + 1} / span 4;`;
-    cells.push(`<div class="bk-cell bk-link" style="grid-column: 4; ${row}"><span class="bk-join"></span></div>`);
-    cells.push(`<div class="bk-cell bk-sf" style="${row}">${game(slot(null), slot(null))}</div>`);
-  });
-  cells.push(`<div class="bk-cell bk-link" style="grid-column: 6; grid-row: 1 / span 8;"><span class="bk-join"></span></div>`);
-  cells.push(`<div class="bk-cell bk-final" style="grid-row: 1 / span 8;"><div class="bk-trophy">&#127942;</div>${game(slot(null), slot(null))}</div>`);
+  await loadPostseason().catch(() => null);
+  const { cells, slot } = bracketCells(bracket, "seed");
 
   // Everyone else in the committee's top 25, under the bracket: the same
   // rank-and-logo boxes as the bracket, left to right.
